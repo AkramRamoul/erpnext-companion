@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/pages/items/items.page.ts"
+        ],
+        "createdAt": "2026-11-13T10:39:35.459Z",
+        "reason": "Claude: img src is an Angular [src] binding guarded by @if(item.image) with (error) fallback to a placeholder"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/pages/item-detail/item-detail.page.ts"
+        ],
+        "createdAt": "2026-11-13T11:08:26.101Z",
+        "reason": "Claude: img src is an Angular [src] binding guarded by @if(it.image) with (error) fallback to a placeholder"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/components/item-picker.modal.ts"
+        ],
+        "createdAt": "2026-11-19T19:40:32.099Z",
+        "reason": "Claude: img src is an Angular [src] binding guarded by @if(item.image) with (error) fallback to a placeholder"
+      }
+    ]
+  }
+}

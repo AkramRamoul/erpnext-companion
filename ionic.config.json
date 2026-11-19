@@ -1,0 +1,7 @@
+{
+  "name": "erpnext-companion",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
