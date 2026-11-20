@@ -1,2 +1,148 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+// Medicine Box — design tokens.
+// White carton board, carbon ink, and flat printed bands. Colour only appears
+// as a band (category, order state) or as a state colour that always comes
+// with a form (dots, strike, label), never on its own.
+//
+// Band hues are chosen so 12px bold white text on them passes 4.5:1 (light),
+// and dark text on them passes in the dark theme.
+
+:root {
+  // Board and ink
+  --board: #ffffff;
+  --carton: #ffffff;
+  --well: #f2f3f5; // recessed areas: placeholders, bar tracks, pressed rows
+  --ink: #15181c;
+  --ink-2: #474d55; // secondary text
+  --ink-3: #676d75; // meta, captions (4.9:1 on white)
+  --rule: #d6d9dd; // carton edges
+  --rule-ink: #15181c; // fields and emphasis rules
+
+  // Printed bands
+  --band-green: #0b7a4d; // pharmacy, medicines
+  --band-blue: #1e5bd0; // laboratory
+  --band-orange: #b45309; // equipment, consumables; open orders
+  --band-magenta: #b01a6a; // PMA (fertility)
+  --band-teal: #0b7575; // services, interventions
+  --band-violet: #6a46c2; // radiology, other
+  --band-grey: #8a9097; // cancelled, closed, inactive
+  --on-band: #ffffff;
+
+  // State (always paired with a form)
+  --ok: #0b7a4d;
+  --low: #9a5800;
+  --out: #c4321f;
+
+  // Type
+  --font: 'Hanken Grotesk Variable', 'Hanken Grotesk', Roboto, system-ui, sans-serif;
+
+  // Ionic mapping
+  --ion-font-family: var(--font);
+  --ion-background-color: var(--board);
+  --ion-background-color-rgb: 255, 255, 255;
+  --ion-text-color: var(--ink);
+  --ion-text-color-rgb: 21, 24, 28;
+  --ion-toolbar-background: var(--board);
+  --ion-toolbar-color: var(--ink);
+  --ion-toolbar-border-color: var(--rule);
+  --ion-tab-bar-background: var(--board);
+  --ion-tab-bar-border-color: var(--rule-ink);
+  --ion-tab-bar-color: var(--ink-3);
+  --ion-tab-bar-color-selected: var(--ink);
+  --ion-item-background: var(--carton);
+  --ion-border-color: var(--rule);
+  --ion-placeholder-color: var(--ink-3);
+  --ion-card-background: var(--carton);
+  --ion-overlay-background-color: var(--carton);
+
+  --ion-color-primary: #15181c;
+  --ion-color-primary-rgb: 21, 24, 28;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #000000;
+  --ion-color-primary-tint: #2c2f33;
+
+  --ion-color-success: var(--ok);
+  --ion-color-success-rgb: 11, 122, 77;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-shade: #0a6b44;
+  --ion-color-success-tint: #23875f;
+
+  --ion-color-warning: var(--low);
+  --ion-color-warning-rgb: 154, 88, 0;
+  --ion-color-warning-contrast: #ffffff;
+  --ion-color-warning-shade: #884d00;
+  --ion-color-warning-tint: #a4691a;
+
+  --ion-color-danger: var(--out);
+  --ion-color-danger-rgb: 196, 50, 31;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-shade: #ac2c1b;
+  --ion-color-danger-tint: #ca4735;
+
+  --ion-color-medium: var(--ink-3);
+  --ion-color-medium-rgb: 103, 109, 117;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-shade: #5b6067;
+  --ion-color-medium-tint: #767c83;
+
+  --ion-color-light: var(--well);
+  --ion-color-light-rgb: 242, 243, 245;
+  --ion-color-light-contrast: var(--ink);
+  --ion-color-light-contrast-rgb: 21, 24, 28;
+  --ion-color-light-shade: #d5d6d8;
+  --ion-color-light-tint: #f3f4f6;
+}
+
+// The same carton printed on dark board. Bands lighten so dark text reads on them.
+:root.ion-palette-dark {
+  --board: #0f1114;
+  --carton: #171a1e;
+  --well: #22262b;
+  --ink: #f1f2f4;
+  --ink-2: #c3c8ce;
+  --ink-3: #969ca4;
+  --rule: #2c3138;
+  --rule-ink: #f1f2f4;
+
+  --band-green: #34c088;
+  --band-blue: #6d9cf5;
+  --band-orange: #f29a4a;
+  --band-magenta: #ec6aab;
+  --band-teal: #3cc2c2;
+  --band-violet: #a98bf5;
+  --band-grey: #6f757c;
+  --on-band: #0f1114;
+
+  --ok: #34c088;
+  --low: #f2b04a;
+  --out: #ff7a66;
+
+  --ion-background-color: var(--board);
+  --ion-background-color-rgb: 15, 17, 20;
+  --ion-text-color: var(--ink);
+  --ion-text-color-rgb: 241, 242, 244;
+  --ion-toolbar-background: var(--board);
+  --ion-tab-bar-background: var(--board);
+  --ion-item-background: var(--carton);
+  --ion-card-background: var(--carton);
+  --ion-overlay-background-color: var(--carton);
+
+  --ion-color-primary: #f1f2f4;
+  --ion-color-primary-rgb: 241, 242, 244;
+  --ion-color-primary-contrast: #0f1114;
+  --ion-color-primary-contrast-rgb: 15, 17, 20;
+  --ion-color-primary-shade: #d4d5d7;
+  --ion-color-primary-tint: #ffffff;
+
+  --ion-color-success-rgb: 52, 192, 136;
+  --ion-color-success-contrast: #0f1114;
+  --ion-color-warning-rgb: 242, 176, 74;
+  --ion-color-warning-contrast: #0f1114;
+  --ion-color-danger-rgb: 255, 122, 102;
+  --ion-color-danger-contrast: #0f1114;
+  --ion-color-medium-rgb: 150, 156, 164;
+  --ion-color-medium-contrast: #0f1114;
+  --ion-color-light-rgb: 34, 38, 43;
+  --ion-color-light-shade: #1e2226;
+  --ion-color-light-tint: #383c40;
+}

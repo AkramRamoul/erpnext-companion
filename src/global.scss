@@ -37,37 +37,601 @@
 /* Toggled by PrefsService (system / light / dark). */
 @import '@ionic/angular/css/palettes/dark.class.css';
 
-/* ---------------------------------------------------------------- app-wide */
+/* Self-hosted so the app has its face offline on the device. */
+@import '@fontsource-variable/hanken-grotesk/wght.css';
 
-/* Centered loading / empty / error state used by every list page. */
-.state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 48px 24px;
-  text-align: center;
-  color: var(--ion-color-medium);
+/* ================================================================ Medicine Box
+ * The app is set like a medicine carton: white board, carbon ink, one flat
+ * printed band naming what a thing is, and the number that matters printed big.
+ * Tokens live in theme/variables.scss. Sizes are rem so Android's font-size
+ * setting scales them.
+ */
 
-  ion-icon.state-icon {
-    font-size: 48px;
-    color: var(--ion-color-medium);
-    opacity: 0.6;
-  }
-  p {
-    margin: 0;
-    max-width: 320px;
-  }
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--board);
+  font-feature-settings: 'tnum' 0;
+  caret-color: var(--ink);
+}
+::selection {
+  background: color-mix(in srgb, var(--band-green) 30%, transparent);
+  color: var(--ink);
+}
+:focus-visible {
+  outline: 2px solid var(--rule-ink);
+  outline-offset: 2px;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
 }
 
-/* Tabular numbers keep money columns from jittering. */
+/* Tabular numbers keep counts and money from jittering. */
 .num {
   font-variant-numeric: tabular-nums;
 }
 
-ion-badge.pill {
-  font-size: 12px;
+/* ---------------------------------------------------------------- top app bar */
+
+/* Each tab root sets --tab-band; the bar prints it as the carton's top band. */
+ion-header.carton-bar ion-toolbar {
+  --background: var(--board);
+  --border-width: 0;
+  --min-height: 56px;
+  border-top: 6px solid var(--tab-band, var(--ink));
+}
+ion-header.carton-bar ion-toolbar ion-title {
+  font-size: 1.375rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+ion-header.carton-bar {
+  box-shadow: none;
+}
+ion-header.carton-bar::after {
+  display: none;
+}
+/* Tab roots: the band and status-bar inset only; the page title is the large app bar. */
+ion-header.carton-bar.slim ion-toolbar {
+  --min-height: 6px;
+  --padding-top: 0;
+  --padding-bottom: 0;
+}
+ion-header.carton-bar.ruled {
+  border-bottom: 1.5px solid var(--rule);
+}
+ion-back-button {
+  --color: var(--ink);
+}
+
+/* Large page title for tab roots: the screen's name as the carton's brand line. */
+.page-title {
+  padding: 4px 16px 12px;
+}
+.page-title h1 {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+.page-title p {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+/* ---------------------------------------------------------------- fields & chips */
+
+/* Search drawn as a ruled field: 2px ink, square-ish corners, action inside. */
+.ruled-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 16px;
+  min-height: 52px;
+  border: 2px solid var(--rule-ink);
+  border-radius: 4px;
+  background: var(--carton);
+}
+.ruled-field ion-searchbar {
+  --background: transparent;
+  --box-shadow: none;
+  --border-radius: 0;
+  --icon-color: var(--ink-2);
+  --placeholder-color: var(--ink-3);
+  --placeholder-opacity: 1;
+  --color: var(--ink);
+  --clear-button-color: var(--ink-2);
+  padding: 0 !important;
+  flex: 1;
+  font-size: 1rem;
+}
+.ruled-field ion-searchbar .searchbar-input {
+  font-weight: 500;
+}
+.field-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 14px;
+  margin-right: 2px;
+  border: 0;
+  border-left: 1.5px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.field-action ion-icon {
+  font-size: 1.25rem;
+}
+
+.chip-row {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--rule-ink);
+  border-radius: 3px;
+  background: var(--carton);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip .swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--band);
+}
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--board);
+}
+
+/* ---------------------------------------------------------------- cartons */
+
+/* A list row printed as a carton: band across the top, facts left, count right. */
+.carton {
+  --band: var(--ink);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: calc(100% - 32px);
+  margin: 0 16px 10px;
+  padding: 16px 14px 12px;
+  border: 1.5px solid var(--rule);
+  border-radius: 3px;
+  background: var(--carton);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s ease-out, transform 0.12s ease-out;
+}
+.carton::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: var(--band);
+}
+.carton:active {
+  transform: scale(0.985);
+  border-color: var(--ink-3);
+}
+.carton.inactive {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+.carton h2,
+.carton h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.carton .facts {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.carton .end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+}
+
+/* The answer, printed big. */
+.count {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.carton .count {
+  font-size: 1.75rem;
+}
+.unit {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.count.out {
+  color: var(--out);
+}
+
+/* State by form, not just colour: low is three embossed dots, out is struck. */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mark.low {
+  color: var(--low);
+}
+.mark.low::before {
+  content: '';
+  width: 16px;
+  height: 4px;
+  background: radial-gradient(circle, currentColor 2px, transparent 2.5px) 0 0 / 6px 4px repeat-x;
+}
+.mark.out {
+  color: var(--out);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.mark.ok {
+  color: var(--ok);
+}
+
+/* Order state label: a small printed band with its name. Form: draft is hollow. */
+.state-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 2px;
+  background: var(--band);
+  color: var(--on-band);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.state-tag.hollow {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.state-tag.struck {
+  text-decoration: line-through;
+}
+
+/* ---------------------------------------------------------------- carton face (detail) */
+
+/* Detail screens: the item, order or patient as a box face. */
+.face {
+  --band: var(--ink);
+  margin: 0 16px 16px;
+  border: 1.5px solid var(--rule);
+  border-radius: 3px;
+  background: var(--carton);
+  overflow: hidden;
+}
+.face.inactive {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+.face-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding: 6px 14px;
+  background: var(--band);
+  color: var(--on-band);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.face-body {
+  padding: 16px 14px;
+}
+.face-body h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.face-body .sub {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.face-count {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.face-count .count {
+  font-size: 4rem;
+}
+.face-count .unit {
+  font-size: 0.875rem;
+}
+
+/* Facts printed as a panel of rules, like the composition side of a box. */
+.panel {
+  margin: 0 16px 16px;
+  border-top: 2px solid var(--rule-ink);
+}
+.panel > h2 {
+  margin: 0;
+  padding: 12px 0 6px;
+  font-size: 1rem;
+  font-weight: 900;
+}
+.panel .line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.9375rem;
+}
+.panel .line > span:first-child {
+  color: var(--ink-2);
+}
+.panel .line > :last-child {
+  font-weight: 700;
+  text-align: right;
+}
+.panel .line.total {
+  border-bottom: 0;
+  font-size: 1.125rem;
+}
+.panel .line.total > span {
+  color: var(--ink);
+  font-weight: 900;
+}
+.panel button.line {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Exact-length bars: one shared scale per screen, the bar IS the quantity. */
+.qty-bar {
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 1px;
+  background: var(--well);
+  overflow: hidden;
+}
+.qty-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--band, var(--ink));
+}
+
+/* ---------------------------------------------------------------- states */
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 32px;
+  text-align: center;
+  color: var(--ink-2);
+}
+.state ion-icon.state-icon {
+  font-size: 2.5rem;
+  color: var(--ink-3);
+}
+.state p {
+  margin: 0;
+  max-width: 300px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.state strong {
+  color: var(--ink);
+  font-size: 1.0625rem;
+}
+
+/* Loading cartons: the shape of the list before the data. */
+.carton.ghost {
+  pointer-events: none;
+  --band: var(--well);
+}
+.carton.ghost i {
+  display: block;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--well);
+}
+.carton.ghost i + i {
+  margin-top: 8px;
+  width: 55%;
+}
+.carton.ghost b {
+  display: block;
+  width: 44px;
+  height: 26px;
+  border-radius: 2px;
+  background: var(--well);
+}
+
+/* ---------------------------------------------------------------- Ionic components */
+
+ion-button {
+  --border-radius: 3px;
+  --box-shadow: none;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  min-height: 48px;
+}
+ion-button[fill='outline'] {
+  --border-width: 1.5px;
+}
+ion-button[size='small'] {
+  min-height: 36px;
+}
+ion-fab-button {
+  --background: var(--ink);
+  --color: var(--board);
+  --border-radius: 16px;
+  --box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  width: 64px;
+  height: 64px;
+}
+ion-list {
+  background: transparent !important;
+}
+ion-item {
+  --min-height: 52px;
+  --border-color: var(--rule);
+}
+ion-toast {
+  --background: var(--ink);
+  --color: var(--board);
+  --border-radius: 4px;
+  --button-color: var(--board);
   font-weight: 600;
-  padding: 5px 8px;
-  border-radius: 999px;
+}
+ion-alert {
+  --background: var(--carton);
+}
+ion-alert .alert-wrapper {
+  border-radius: 6px !important;
+  border-top: 6px solid var(--ink);
+}
+ion-alert .alert-title {
+  font-weight: 900 !important;
+}
+ion-alert .alert-button {
+  color: var(--ink) !important;
+  font-weight: 800 !important;
+}
+ion-alert .alert-button-role-destructive {
+  color: var(--out) !important;
+}
+ion-segment {
+  --background: transparent;
+}
+ion-segment-button {
+  --indicator-color: var(--ink);
+  --color: var(--ink-3);
+  --color-checked: var(--ink);
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+  min-height: 44px;
+}
+ion-modal {
+  --border-radius: 8px 8px 0 0;
+}
+
+/* ---------------------------------------------------------------- bottom navigation (M3) */
+
+ion-tab-bar {
+  --border: 1.5px solid var(--rule-ink);
+  height: 76px;
+  padding-top: 6px;
+}
+ion-tab-button {
+  --color: var(--ink-3);
+  --color-selected: var(--ink);
+  --ripple-color: transparent;
+  font-weight: 700;
+}
+ion-tab-button ion-label {
+  font-size: 0.75rem;
+  margin-top: 4px;
+}
+ion-tab-button ion-icon {
+  width: 60px;
+  height: 32px;
+  padding: 4px 0;
+  border-radius: 16px;
+  font-size: 22px;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease-out;
+}
+ion-tab-button.tab-selected ion-icon {
+  background: var(--tab-band);
+  color: var(--on-band);
+}
+ion-tab-button.tab-selected ion-label {
+  font-weight: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
