@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Specimen Label</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:390px;height:844px;overflow:hidden}
+body{background:#F4F7F8;color:#16242E;font-family:Archivo,sans-serif;font-stretch:100%}
+.bar{background:#16242E;color:#F4F7F8;padding:44px 16px 14px}
+.t{display:flex;justify-content:space-between;align-items:baseline}
+.t h1{font-size:28px;font-weight:800;font-stretch:80%;letter-spacing:.01em}
+.t span{font-size:13px;opacity:.7}
+.search{margin-top:12px;display:flex;gap:8px}
+.search div{flex:1;height:48px;border-radius:24px;background:#24363F;display:flex;align-items:center;padding:0 18px;font-size:16px;color:#9FB0B8}
+.scan{width:48px;height:48px;border-radius:24px;background:#F4F7F8;color:#16242E;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.caps{display:flex;gap:14px;padding:14px 16px 10px;background:#16242E;overflow:hidden}
+.cap{display:flex;flex-direction:column;align-items:center;gap:6px;color:#C9D4D9;font-size:11px;font-weight:600;font-stretch:75%;letter-spacing:.04em}
+.cap i{display:block;width:40px;height:22px;border-radius:9px 9px 3px 3px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+.cap.on{color:#fff}.cap.on i{outline:2px solid #fff;outline-offset:3px}
+.meta{display:flex;justify-content:space-between;padding:14px 16px 6px;font-size:12px;color:#5B6B73;font-family:'Martian Mono',monospace}
+.row{display:flex;align-items:stretch;margin:0 12px 8px;background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 1px 0 #DCE3E6}
+.row .c{width:10px}
+.row .b{flex:1;padding:11px 12px;min-width:0}
+.row h2{font-size:15px;font-weight:700;font-stretch:72%;letter-spacing:.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row p{font-family:'Martian Mono',monospace;font-size:10.5px;color:#5B6B73;margin-top:4px}
+.row .n{padding:8px 14px 8px 4px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center}
+.row .n b{font-size:26px;font-weight:800;font-stretch:75%;font-variant-numeric:tabular-nums;line-height:1}
+.row .n small{font-size:11px;color:#5B6B73;display:flex;align-items:center;gap:5px;margin-top:3px}
+.ok{width:8px;height:8px;border-radius:50%;background:#2F9A5C}
+.low{width:8px;height:8px;border-radius:50%;border:2px solid #C98A00}
+.out{width:10px;height:2px;background:#D2392B}
+.row.zero b{color:#D2392B}
+.nav{position:absolute;left:0;right:0;bottom:0;height:80px;background:#fff;border-top:1px solid #DCE3E6;display:flex;justify-content:space-around;padding-top:12px}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5B6B73}
+.nav div i{width:56px;height:30px;border-radius:15px;display:block;border:2px solid #9AA8AE}
+.nav .on{color:#16242E}.nav .on i{background:#16242E;border-color:#16242E}
+</style></head><body>
+<div class="bar">
+  <div class="t"><h1>STOCK</h1><span>Demo Clinic ▾</span></div>
+  <div class="search"><div>Search items</div><span class="scan">SCAN</span></div>
+</div>
+<div class="caps">
+  <div class="cap on"><i style="background:#F4F7F8"></i>ALL</div>
+  <div class="cap"><i style="background:#7B5CC4"></i>MÉDICAMENTS</div>
+  <div class="cap"><i style="background:#3E98D6"></i>RÉACTIFS</div>
+  <div class="cap"><i style="background:#E2A414"></i>PMA</div>
+  <div class="cap"><i style="background:#2F9A5C"></i>MATÉRIEL</div>
+  <div class="cap"><i style="background:#D2392B"></i>RADIO</div>
+</div>
+<div class="meta"><span>ALL WAREHOUSES</span><span>ON HAND</span></div>
+<div class="row"><div class="c" style="background:#3E98D6"></div><div class="b"><h2>TUBE VACCU EDTA 1*100 U</h2><p>PHARMACIE CENTRAL · 1 site</p></div><div class="n"><b>5,010</b><small><i class="ok"></i>U</small></div></div>
+<div class="row"><div class="c" style="background:#7B5CC4"></div><div class="b"><h2>SERUM CHLORURE DE SODIUM INJ 0.9% 500ML SAIDAL</h2><p>PHARMACIE CENTRAL · 3 sites</p></div><div class="n"><b>2,725</b><small><i class="ok"></i>FLACON</small></div></div>
+<div class="row"><div class="c" style="background:#2F9A5C"></div><div class="b"><h2>GANT CHIRURGICAL STERILE LATEX 6.5 BTE 50</h2><p>PHARMACIE CENTRAL · 2 sites</p></div><div class="n"><b>2,264</b><small><i class="ok"></i>BTE</small></div></div>
+<div class="row"><div class="c" style="background:#E2A414"></div><div class="b"><h2>AIGUILLE DE PONCTION D'OVOCYTES 30CM</h2><p>LABO PMA · 1 site</p></div><div class="n"><b>90</b><small><i class="ok"></i>PIÈCE</small></div></div>
+<div class="row"><div class="c" style="background:#2F9A5C"></div><div class="b"><h2>FIL SOIE NON RESORBABLE 3/0 AR 25MM</h2><p>PHARMACIE CENTRAL · 1 site</p></div><div class="n"><b>11</b><small><i class="ok"></i>PIÈCE</small></div></div>
+<div class="row"><div class="c" style="background:#7B5CC4"></div><div class="b"><h2>ARISTA AH 3G POUDRE HEMOSTATIQUE</h2><p>BLOC OPÉRATOIRE · 1 site</p></div><div class="n"><b>5</b><small><i class="low"></i>LOW</small></div></div>
+<div class="row"><div class="c" style="background:#7B5CC4"></div><div class="b"><h2>DEPO-MEDROL INJ 80MG/2ML</h2><p>PHARMACIE CENTRAL · 1 site</p></div><div class="n"><b>2</b><small><i class="low"></i>LOW</small></div></div>
+<div class="row zero"><div class="c" style="background:#7B5CC4"></div><div class="b"><h2>PERFALGAN (PERF) AD 1G</h2><p>No stock in any warehouse</p></div><div class="n"><b>0</b><small><i class="out"></i>OUT</small></div></div>
+<div class="nav"><div class="on"><i></i>Stock</div><div><i></i>Orders</div><div><i></i>Patients</div><div><i></i>Today</div></div>
+</body></html>
