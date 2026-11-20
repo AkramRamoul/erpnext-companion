@@ -1,10 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-/** True when the API key was revoked or the secret regenerated. */
-export function isUnauthorized(e: unknown): boolean {
-  return e instanceof HttpErrorResponse && e.status === 401;
-}
-
 /** User-facing message for a failed load; `what` names the data, e.g. "items". */
 export function errorMessage(e: unknown, what: string): string {
   if (e instanceof HttpErrorResponse) {

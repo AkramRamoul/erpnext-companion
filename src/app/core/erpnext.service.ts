@@ -226,7 +226,34 @@ export class ErpnextService {
 
   // ---------------------------------------------------------------- user & setup
 
-  /** Cheap call to check the API key/secret: returns the user's email/ID. */
+  /**
+   * Username/password sign-in. ERPNext answers with a `sid` session cookie that
+   * the browser (or native HTTP layer) keeps and sends with later requests.
+   * `device: "mobile"` gives the longer mobile session lifetime and is how
+   * Frappe's own mobile app logs in (it also exempts the session from desk CSRF checks).
+   */
+  async login(usr: string, pwd: string): Promise<{ fullName: string }> {
+    const res = await firstValueFrom(
+      this.http.post<LoginResponse>(
+        this.auth.url('/api/method/login'),
+        { usr, pwd, device: 'mobile' },
+        { withCredentials: true, headers: { Accept: 'application/json' } },
+      ),
+    );
+    if (res.verification || res.tmp_id) throw new LoginError('two-factor');
+    // Website-only users (customers, suppliers) can't use the desk API.
+    if (res.message === 'No App') throw new LoginError('no-desk-access');
+    return { fullName: res.full_name ?? usr };
+  }
+
+  /** Ends the server-side session. Best effort: signing out locally must not depend on it. */
+  async logout(): Promise<void> {
+    await firstValueFrom(this.http.post(this.auth.url('/api/method/logout'), {}, { withCredentials: true })).catch(
+      () => undefined,
+    );
+  }
+
+  /** Cheap call to check the credentials: returns the user's email/ID ("Guest" if signed out). */
   async getLoggedUser(): Promise<string> {
     const res = await firstValueFrom(
       this.http.get<{ message: string }>(this.auth.url('/api/method/frappe.auth.get_logged_user')),
@@ -543,6 +570,22 @@ export class ErpnextService {
 }
 
 /** Today's date as YYYY-MM-DD in local time. */
+interface LoginResponse {
+  message?: string;
+  full_name?: string;
+  home_page?: string;
+  /** Present when the account has two-factor authentication turned on. */
+  verification?: unknown;
+  tmp_id?: string;
+}
+
+/** A login that reached the server but can't be used by this app. */
+export class LoginError extends Error {
+  constructor(readonly reason: 'two-factor' | 'no-desk-access') {
+    super(reason);
+  }
+}
+
 export function today(): string {
   return isoDate(new Date());
 }

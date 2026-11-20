@@ -10,6 +10,9 @@ const config: CapacitorConfig = {
   plugins: {
     // Route HTTP through native code so ERPNext's CORS policy doesn't block requests on device.
     CapacitorHttp: { enabled: true },
+    // Keep ERPNext's session cookie (password sign-in) in the native cookie store,
+    // so native HTTP requests send it and it survives app restarts.
+    CapacitorCookies: { enabled: true },
   },
 };
 
