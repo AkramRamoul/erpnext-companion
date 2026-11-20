@@ -5,21 +5,15 @@ import type { RefresherCustomEvent } from '@ionic/angular';
 import {
   AlertController,
   IonBackButton,
-  IonBadge,
   IonButton,
   IonButtons,
   IonContent,
   IonFooter,
   IonHeader,
   IonIcon,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonListHeader,
-  IonNote,
-  IonProgressBar,
   IonRefresher,
   IonRefresherContent,
+  IonSkeletonText,
   IonSpinner,
   IonTitle,
   IonToolbar,
@@ -30,18 +24,20 @@ import { addIcons } from 'ionicons';
 import {
   alertCircleOutline,
   checkmarkDoneOutline,
+  chevronForward,
   closeCircleOutline,
-  personOutline,
   trashOutline,
 } from 'ionicons/icons';
 
+import { StateTagComponent } from '../../components/marks';
+import { bandVar, statusBand } from '../../core/bands';
 import type { SalesOrderDoc } from '../../core/erpnext.service';
 import { ErpnextService, today } from '../../core/erpnext.service';
 import { actionError, errorMessage } from '../../core/errors';
 import { formatDate, formatMoney, formatNumber } from '../../core/format';
 import { success, warn } from '../../core/haptics';
 import { SessionService } from '../../core/session.service';
-import { isOpen, statusColor } from '../../core/status';
+import { isOpen } from '../../core/status';
 
 @Component({
   selector: 'app-sales-order-detail',
@@ -57,23 +53,19 @@ import { isOpen, statusColor } from '../../core/status';
     IonFooter,
     IonRefresher,
     IonRefresherContent,
-    IonList,
-    IonListHeader,
-    IonItem,
-    IonLabel,
-    IonNote,
-    IonBadge,
     IonIcon,
-    IonProgressBar,
+    IonSkeletonText,
     IonSpinner,
+    StateTagComponent,
   ],
+  host: { '[style.--tab-band]': 'band()' },
   template: `
-    <ion-header>
-      <ion-toolbar color="primary">
+    <ion-header class="carton-bar">
+      <ion-toolbar>
         <ion-buttons slot="start">
-          <ion-back-button defaultHref="/tabs/sales-orders"></ion-back-button>
+          <ion-back-button defaultHref="/tabs/sales-orders" text=""></ion-back-button>
         </ion-buttons>
-        <ion-title>{{ name }}</ion-title>
+        <ion-title class="num">{{ name }}</ion-title>
       </ion-toolbar>
     </ion-header>
 
@@ -86,216 +78,210 @@ import { isOpen, statusColor } from '../../core/status';
         <div class="state">
           <ion-icon class="state-icon" name="alert-circle-outline"></ion-icon>
           <p>{{ error() }}</p>
-          <ion-button fill="outline" (click)="load()">Retry</ion-button>
+          <ion-button fill="outline" (click)="load()">Try again</ion-button>
         </div>
       } @else if (!so()) {
-        <div class="state"><ion-spinner name="crescent"></ion-spinner></div>
+        <article class="face" aria-busy="true">
+          <div class="face-band">&nbsp;</div>
+          <div class="face-body">
+            <ion-skeleton-text animated style="width: 70%; height: 24px"></ion-skeleton-text>
+            <ion-skeleton-text animated style="width: 45%; height: 48px; margin-top: 18px"></ion-skeleton-text>
+          </div>
+        </article>
       } @else {
         @let o = so()!;
-        <section class="head">
-          <ion-badge class="pill" [color]="statusColor(o.status)">{{ o.status }}</ion-badge>
-          <div class="total num">{{ money(o.rounded_total || o.grand_total) }}</div>
-          <button class="customer" (click)="openCustomer()">
-            <ion-icon name="person-outline"></ion-icon>
-            {{ o.customer_name || o.customer }}
-          </button>
-          <div class="dates">
-            <span>Ordered {{ formatDate(o.transaction_date) }}</span>
-            @if (o.delivery_date) {
-              <span [class.late]="late()">Deliver by {{ formatDate(o.delivery_date) }}</span>
+        <article class="face" [class.inactive]="o.docstatus === 2" [style.--band]="band()">
+          <div class="face-band">
+            <span>{{ o.status }}</span>
+            <span class="num">{{ o.company }}</span>
+          </div>
+          <div class="face-body">
+            <button class="patient" type="button" (click)="openCustomer()">
+              <h1>{{ o.customer_name || o.customer }}</h1>
+              <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+            </button>
+            <p class="sub num">
+              Ordered {{ formatDate(o.transaction_date) }}
+              @if (o.delivery_date) {
+                · <span [class.late]="late()">deliver by {{ formatDate(o.delivery_date) }}</span>
+              }
+            </p>
+            <div class="face-count">
+              <span class="count num grand">{{ money(o.rounded_total || o.grand_total) }}</span>
+            </div>
+            @if (o.docstatus === 1) {
+              <div class="progress">
+                <div>
+                  <div class="row">
+                    <span>Delivered</span><span class="num">{{ pct(o.per_delivered) }}</span>
+                  </div>
+                  <div class="qty-bar" style="--band: var(--band-green)">
+                    <span [style.width.%]="o.per_delivered"></span>
+                  </div>
+                </div>
+                <div>
+                  <div class="row">
+                    <span>Billed</span><span class="num">{{ pct(o.per_billed) }}</span>
+                  </div>
+                  <div class="qty-bar" style="--band: var(--band-blue)">
+                    <span [style.width.%]="o.per_billed"></span>
+                  </div>
+                </div>
+              </div>
             }
           </div>
-        </section>
+        </article>
 
-        @if (o.docstatus === 1) {
-          <section class="progress">
-            <div>
-              <div class="row">
-                <span>Delivered</span><span class="num">{{ pct(o.per_delivered) }}</span>
-              </div>
-              <ion-progress-bar [value]="o.per_delivered / 100" color="success"></ion-progress-bar>
-            </div>
-            <div>
-              <div class="row">
-                <span>Billed</span><span class="num">{{ pct(o.per_billed) }}</span>
-              </div>
-              <ion-progress-bar [value]="o.per_billed / 100" color="primary"></ion-progress-bar>
-            </div>
-          </section>
-        }
-
-        <ion-list inset>
-          <ion-list-header>
-            <ion-label>{{ o.items.length }} {{ o.items.length === 1 ? 'item' : 'items' }}</ion-label>
-          </ion-list-header>
+        <section class="panel" aria-labelledby="lines">
+          <h2 id="lines">{{ o.items.length }} {{ o.items.length === 1 ? 'item' : 'items' }}</h2>
           @for (line of o.items; track $index) {
-            <ion-item button [detail]="false" (click)="openItem(line.item_code)">
-              <ion-label class="ion-text-wrap">
-                <h3>{{ line.item_name }}</h3>
-                <p class="num">{{ fmt(line.qty) }} {{ line.uom }} × {{ money(line.rate) }}</p>
-                @if (o.docstatus === 1 && line.delivered_qty > 0) {
-                  <p class="num delivered">{{ fmt(line.delivered_qty) }} delivered</p>
-                }
-              </ion-label>
-              <ion-note slot="end" class="num line-amount">{{ money(line.amount) }}</ion-note>
-            </ion-item>
+            <button class="line item-line" type="button" (click)="openItem(line.item_code)">
+              <span class="what">
+                <strong>{{ line.item_name }}</strong>
+                <small class="num">
+                  {{ fmt(line.qty) }} {{ line.uom }} × {{ money(line.rate) }}
+                  @if (o.docstatus === 1 && line.delivered_qty > 0) {
+                    · {{ fmt(line.delivered_qty) }} delivered
+                  }
+                </small>
+              </span>
+              <span class="num">{{ money(line.amount) }}</span>
+            </button>
           }
-        </ion-list>
-
-        <ion-list inset class="totals num">
-          <ion-item
-            ><ion-label>Net total</ion-label><ion-note slot="end">{{ money(o.net_total) }}</ion-note></ion-item
-          >
+          <div class="line">
+            <span>Net total</span><span class="num">{{ money(o.net_total) }}</span>
+          </div>
           @for (t of o.taxes; track $index) {
-            <ion-item>
-              <ion-label class="ion-text-wrap">{{ t.description }}</ion-label>
-              <ion-note slot="end">{{ money(t.tax_amount) }}</ion-note>
-            </ion-item>
+            <div class="line">
+              <span>{{ t.description }}</span
+              ><span class="num">{{ money(t.tax_amount) }}</span>
+            </div>
           }
           @if (o.discount_amount) {
-            <ion-item
-              ><ion-label>Discount</ion-label><ion-note slot="end">−{{ money(o.discount_amount) }}</ion-note></ion-item
-            >
+            <div class="line">
+              <span>Discount</span><span class="num">−{{ money(o.discount_amount) }}</span>
+            </div>
           }
-          <ion-item lines="none" class="grand">
-            <ion-label><strong>Grand total</strong></ion-label>
-            <ion-note slot="end"
-              ><strong>{{ money(o.grand_total) }}</strong></ion-note
-            >
-          </ion-item>
+          <div class="line total">
+            <span>Grand total</span><span class="num">{{ money(o.grand_total) }}</span>
+          </div>
           @if (o.advance_paid) {
-            <ion-item lines="none"
-              ><ion-label>Advance paid</ion-label><ion-note slot="end">{{ money(o.advance_paid) }}</ion-note></ion-item
-            >
+            <div class="line">
+              <span>Advance paid</span><span class="num">{{ money(o.advance_paid) }}</span>
+            </div>
           }
-        </ion-list>
+        </section>
 
-        <ion-list inset>
-          <ion-item
-            ><ion-label>Company</ion-label><ion-note slot="end">{{ o.company }}</ion-note></ion-item
-          >
-          <ion-item lines="none"
-            ><ion-label>Created by</ion-label><ion-note slot="end">{{ o.owner }}</ion-note></ion-item
-          >
-        </ion-list>
+        <section class="panel" aria-labelledby="record">
+          <h2 id="record">Record</h2>
+          <div class="line"><span>Status</span><app-state-tag [status]="o.status" [full]="true"></app-state-tag></div>
+          <div class="line">
+            <span>Created by</span><span>{{ o.owner }}</span>
+          </div>
+        </section>
       }
     </ion-content>
 
     @if (so(); as o) {
       @if (o.docstatus === 0 || canCancel()) {
-        <ion-footer>
-          <ion-toolbar class="footer">
-            <div class="footer-actions">
-              @if (o.docstatus === 0) {
-                <ion-button
-                  fill="clear"
-                  color="danger"
-                  (click)="remove()"
-                  [disabled]="busy()"
-                  aria-label="Delete draft"
-                >
-                  <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-                </ion-button>
-                <ion-button expand="block" class="grow" (click)="submit()" [disabled]="busy()">
-                  @if (busy()) {
-                    <ion-spinner name="crescent"></ion-spinner>
-                  } @else {
-                    <ion-icon slot="start" name="checkmark-done-outline"></ion-icon> Submit order
-                  }
-                </ion-button>
-              } @else {
-                <ion-button
-                  expand="block"
-                  fill="outline"
-                  color="danger"
-                  class="grow"
-                  (click)="cancel()"
-                  [disabled]="busy()"
-                >
-                  <ion-icon slot="start" name="close-circle-outline"></ion-icon> Cancel order
-                </ion-button>
-              }
-            </div>
-          </ion-toolbar>
+        <ion-footer class="ion-no-border">
+          <div class="footer">
+            @if (o.docstatus === 0) {
+              <ion-button
+                fill="outline"
+                color="danger"
+                (click)="remove()"
+                [disabled]="busy()"
+                aria-label="Delete draft"
+              >
+                <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+              </ion-button>
+              <ion-button class="grow" (click)="submit()" [disabled]="busy()">
+                @if (busy()) {
+                  <ion-spinner name="crescent"></ion-spinner>
+                } @else {
+                  <ion-icon slot="start" name="checkmark-done-outline"></ion-icon> Submit order
+                }
+              </ion-button>
+            } @else {
+              <ion-button class="grow" fill="outline" color="danger" (click)="cancel()" [disabled]="busy()">
+                <ion-icon slot="start" name="close-circle-outline"></ion-icon> Cancel order
+              </ion-button>
+            }
+          </div>
         </ion-footer>
       }
     }
   `,
   styles: [
     `
-      .head {
+      .face {
+        margin-top: 8px;
+      }
+      .patient {
         display: flex;
-        flex-direction: column;
         align-items: center;
         gap: 6px;
-        padding: 24px 16px 8px;
-        text-align: center;
-      }
-      .total {
-        font-size: 32px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-      }
-      .customer {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
+        width: 100%;
+        padding: 0;
         border: 0;
-        background: transparent;
-        color: var(--ion-color-primary);
-        font-size: 16px;
-        font-weight: 600;
-        padding: 4px;
+        background: none;
+        color: var(--ink);
+        text-align: left;
+        cursor: pointer;
       }
-      .dates {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 4px 14px;
-        font-size: 13px;
-        color: var(--ion-color-medium);
+      .patient h1 {
+        flex: 1;
+      }
+      .patient ion-icon {
+        flex: none;
+        font-size: 1.25rem;
+        color: var(--ink-3);
       }
       .late {
-        color: var(--ion-color-danger);
-        font-weight: 600;
+        color: var(--out);
+        font-weight: 800;
+      }
+      .grand {
+        font-size: 2.5rem !important;
       }
       .progress {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 16px;
-        padding: 12px 20px 0;
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
       }
       .progress .row {
         display: flex;
         justify-content: space-between;
-        font-size: 13px;
-        margin-bottom: 6px;
-        color: var(--ion-color-medium);
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: var(--ink-2);
       }
-      ion-progress-bar {
-        height: 6px;
-        border-radius: 3px;
-      }
-      h3 {
-        font-weight: 500;
-      }
-      .delivered {
-        color: var(--ion-color-success) !important;
-      }
-      .line-amount {
-        color: var(--ion-text-color);
-        font-weight: 600;
-      }
-      .totals ion-note {
-        color: var(--ion-text-color);
-      }
-      .grand {
-        --background: var(--ion-color-light);
-      }
-      .footer-actions {
+      .item-line .what {
         display: flex;
-        gap: 8px;
-        padding: 6px 12px;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+      .item-line strong {
+        font-size: 0.9375rem;
+        font-weight: 700;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+      }
+      .item-line small {
+        font-size: 0.8125rem;
+        color: var(--ink-3);
+      }
+      .footer {
+        display: flex;
+        gap: 10px;
+        padding: 10px 16px calc(10px + var(--ion-safe-area-bottom, 0px));
+        border-top: 1.5px solid var(--rule);
+        background: var(--board);
       }
       .grow {
         flex: 1;
@@ -316,9 +302,12 @@ export class SalesOrderDetailPage implements OnInit {
   readonly busy = signal(false);
 
   readonly formatDate = formatDate;
-  readonly statusColor = statusColor;
   readonly fmt = formatNumber;
 
+  readonly band = computed(() => {
+    const o = this.so();
+    return o ? bandVar(statusBand(o.status).band) : 'var(--band-orange)';
+  });
   readonly late = computed(() => {
     const o = this.so();
     return !!o?.delivery_date && isOpen(o.status) && o.delivery_date < today();
@@ -330,7 +319,7 @@ export class SalesOrderDetailPage implements OnInit {
   });
 
   constructor() {
-    addIcons({ alertCircleOutline, checkmarkDoneOutline, closeCircleOutline, personOutline, trashOutline });
+    addIcons({ alertCircleOutline, checkmarkDoneOutline, chevronForward, closeCircleOutline, trashOutline });
   }
 
   ngOnInit(): void {

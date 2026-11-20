@@ -2,18 +2,13 @@ import type { OnInit } from '@angular/core';
 import { Component, inject, signal } from '@angular/core';
 import type { InfiniteScrollCustomEvent, SearchbarCustomEvent } from '@ionic/angular';
 import {
-  IonAvatar,
   IonButton,
   IonButtons,
   IonContent,
   IonHeader,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
-  IonItem,
-  IonLabel,
-  IonList,
   IonSearchbar,
-  IonSpinner,
   IonTitle,
   IonToolbar,
   ModalController,
@@ -27,7 +22,7 @@ import { initials } from './initials';
 
 const PAGE = 30;
 
-/** Searchable customer list; dismisses with the chosen Customer, role "select". */
+/** Searchable patient list; dismisses with the chosen Customer, role "select". */
 @Component({
   selector: 'app-customer-picker',
   standalone: true,
@@ -39,47 +34,53 @@ const PAGE = 30;
     IonButton,
     IonContent,
     IonSearchbar,
-    IonList,
-    IonItem,
-    IonLabel,
-    IonAvatar,
-    IonSpinner,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
   ],
+  host: { style: '--tab-band: var(--band-magenta)' },
   template: `
-    <ion-header>
+    <ion-header class="carton-bar">
       <ion-toolbar>
-        <ion-title>Choose customer</ion-title>
+        <ion-title>Choose patient</ion-title>
         <ion-buttons slot="end"><ion-button (click)="close()">Cancel</ion-button></ion-buttons>
-      </ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar placeholder="Name or phone" [debounce]="350" (ionInput)="onSearch($event)"></ion-searchbar>
       </ion-toolbar>
     </ion-header>
     <ion-content>
+      <div class="ruled-field search" role="search">
+        <ion-searchbar
+          placeholder="Name or phone"
+          [debounce]="350"
+          searchIcon="search-outline"
+          (ionInput)="onSearch($event)"
+          aria-label="Search patients"
+        ></ion-searchbar>
+      </div>
       @if (error()) {
         <div class="state">
           <p>{{ error() }}</p>
         </div>
       } @else if (loading() && customers().length === 0) {
-        <div class="state"><ion-spinner name="crescent"></ion-spinner></div>
+        @for (g of [1, 2, 3, 4, 5]; track g) {
+          <div class="pick ghost" aria-hidden="true"><b></b><i></i></div>
+        }
       } @else if (customers().length === 0) {
         <div class="state">
-          <p>No customers match “{{ search }}”.</p>
+          <p>No patients match “{{ search }}”.</p>
         </div>
       }
-      <ion-list>
+      <div role="list" class="list">
         @for (c of customers(); track c.name) {
-          <ion-item button [detail]="false" (click)="pick(c)">
-            <ion-avatar slot="start" class="initials">{{ initials(c.customer_name) }}</ion-avatar>
-            <ion-label>
-              <h2>{{ c.customer_name }}</h2>
-              <p>{{ c.mobile_no || c.customer_group }}</p>
-            </ion-label>
-          </ion-item>
+          <button class="pick" type="button" role="listitem" (click)="pick(c)">
+            <span class="mono" aria-hidden="true">{{ initials(c.customer_name) }}</span>
+            <span class="who">
+              <strong>{{ c.customer_name }}</strong>
+              @if (c.mobile_no && c.mobile_no.length > 5) {
+                <small>{{ c.mobile_no }}</small>
+              }
+            </span>
+          </button>
         }
-      </ion-list>
+      </div>
       <ion-infinite-scroll [disabled]="done() || loading()" (ionInfinite)="more($event)">
         <ion-infinite-scroll-content></ion-infinite-scroll-content>
       </ion-infinite-scroll>
@@ -87,14 +88,74 @@ const PAGE = 30;
   `,
   styles: [
     `
-      .initials {
+      .search {
+        margin: 12px 16px;
+      }
+      .list {
+        margin: 0 16px;
+        border-top: 2px solid var(--rule-ink);
+      }
+      .pick {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        min-height: 60px;
+        padding: 8px 0;
+        border: 0;
+        border-bottom: 1px solid var(--rule);
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .pick:active {
+        background: var(--well);
+      }
+      .mono {
+        flex: none;
+        width: 40px;
+        height: 40px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 14px;
-        font-weight: 600;
-        background: var(--ion-color-primary-tint);
-        color: var(--ion-color-primary-contrast);
+        border-radius: 3px;
+        background: var(--band-magenta);
+        color: var(--on-band);
+        font-size: 0.875rem;
+        font-weight: 900;
+      }
+      .who {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .who strong {
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .who small {
+        color: var(--ink-3);
+      }
+      .ghost {
+        margin: 0 16px;
+        width: auto;
+        pointer-events: none;
+      }
+      .ghost b {
+        width: 40px;
+        height: 40px;
+        border-radius: 3px;
+        background: var(--well);
+      }
+      .ghost i {
+        width: 55%;
+        height: 14px;
+        border-radius: 2px;
+        background: var(--well);
       }
     `,
   ],

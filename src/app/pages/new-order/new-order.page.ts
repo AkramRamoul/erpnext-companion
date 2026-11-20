@@ -10,15 +10,10 @@ import {
   IonFooter,
   IonHeader,
   IonIcon,
-  IonInput,
   IonItem,
   IonItemOption,
   IonItemOptions,
   IonItemSliding,
-  IonLabel,
-  IonList,
-  IonListHeader,
-  IonNote,
   IonSpinner,
   IonTitle,
   IonToolbar,
@@ -27,16 +22,7 @@ import {
   ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  addCircleOutline,
-  addOutline,
-  businessOutline,
-  calendarOutline,
-  personAddOutline,
-  personCircleOutline,
-  removeOutline,
-  trashOutline,
-} from 'ionicons/icons';
+import { addOutline, chevronForward, removeOutline, trashOutline } from 'ionicons/icons';
 
 import { CustomerPickerComponent } from '../../components/customer-picker.modal';
 import { ItemPickerComponent } from '../../components/item-picker.modal';
@@ -49,6 +35,7 @@ import { success, tap, warn } from '../../core/haptics';
 import type { DraftLine } from '../../core/order-draft.service';
 import { OrderDraftService } from '../../core/order-draft.service';
 import { SessionService } from '../../core/session.service';
+import { TAB_BANDS } from '../tabs/tabs.page';
 
 @Component({
   selector: 'app-new-order',
@@ -63,22 +50,18 @@ import { SessionService } from '../../core/session.service';
     IonIcon,
     IonContent,
     IonFooter,
-    IonList,
-    IonListHeader,
     IonItem,
     IonItemSliding,
     IonItemOptions,
     IonItemOption,
-    IonLabel,
-    IonNote,
-    IonInput,
     IonSpinner,
   ],
+  host: { '[style.--tab-band]': 'tabBand' },
   template: `
-    <ion-header>
-      <ion-toolbar color="primary">
+    <ion-header class="carton-bar">
+      <ion-toolbar>
         <ion-buttons slot="start">
-          <ion-back-button defaultHref="/tabs/sales-orders"></ion-back-button>
+          <ion-back-button defaultHref="/tabs/sales-orders" text=""></ion-back-button>
         </ion-buttons>
         <ion-title>New order</ion-title>
         @if (d().lines.length || d().customer) {
@@ -90,73 +73,76 @@ import { SessionService } from '../../core/session.service';
     </ion-header>
 
     <ion-content>
-      <ion-list inset>
-        <ion-item button (click)="pickCustomer()" [detail]="true">
-          <ion-icon
-            slot="start"
-            [name]="d().customer ? 'person-circle-outline' : 'person-add-outline'"
-            color="primary"
-          ></ion-icon>
-          <ion-label>
+      <article class="face draft">
+        <div class="face-band">
+          <span>Draft · not in ERPNext yet</span>
+          <span>{{ company.current()?.name }}</span>
+        </div>
+        <div class="face-body">
+          <button class="patient" type="button" (click)="pickCustomer()">
             @if (d().customer; as c) {
-              <p>Customer</p>
-              <h2>{{ c.customer_name }}</h2>
+              <h1>{{ c.customer_name }}</h1>
             } @else {
-              <h2 class="placeholder">Choose a customer</h2>
+              <h1 class="placeholder">Choose a patient</h1>
             }
-          </ion-label>
-        </ion-item>
-        <ion-item>
-          <ion-icon slot="start" name="calendar-outline" color="primary"></ion-icon>
-          <ion-input
-            label="Deliver by"
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </button>
+          <p class="sub">{{ d().customer ? 'Patient · tap to change' : 'Required before saving' }}</p>
+        </div>
+      </article>
+
+      <section class="panel" aria-label="Order details">
+        <label class="line date">
+          <span>Deliver by</span>
+          <input
             type="date"
+            class="num"
             [min]="minDate"
             [value]="d().deliveryDate"
-            (ionChange)="setDate($event.detail.value)"
-          ></ion-input>
-        </ion-item>
+            (change)="setDate($any($event.target).value)"
+          />
+        </label>
         @if (company.companies().length > 1) {
-          <ion-item button (click)="pickCompany()" lines="none">
-            <ion-icon slot="start" name="business-outline" color="primary"></ion-icon>
-            <ion-label>Company</ion-label>
-            <ion-note slot="end">{{ company.current()?.name }}</ion-note>
-          </ion-item>
+          <button class="line" type="button" (click)="pickCompany()">
+            <span>Company</span>
+            <span>{{ company.current()?.name }}</span>
+          </button>
         }
-      </ion-list>
+      </section>
 
-      <ion-list inset>
-        <ion-list-header>
-          <ion-label>Items</ion-label>
-          @if (d().lines.length) {
-            <ion-button size="small" (click)="addItems()">Add</ion-button>
-          }
-        </ion-list-header>
-
+      <section class="panel" aria-labelledby="items-h">
+        <h2 id="items-h">
+          {{ d().lines.length ? d().lines.length + (d().lines.length === 1 ? ' item' : ' items') : 'Items' }}
+        </h2>
         @for (line of d().lines; track line.item_code) {
           <ion-item-sliding>
-            <ion-item>
-              <ion-label class="ion-text-wrap">
-                <h3>{{ line.item_name }}</h3>
-                <p class="num rate-row">
-                  <button class="rate" (click)="editRate(line)" [class.zero]="!line.rate">
+            <ion-item lines="none" class="line-item">
+              <div class="line-body">
+                <strong>{{ line.item_name }}</strong>
+                <div class="line-meta num">
+                  <button class="rate" type="button" (click)="editRate(line)" [class.zero]="!line.rate">
                     {{ line.rate ? money(line.rate) : 'Set price' }}
                   </button>
-                  / {{ line.uom }}
+                  <span>per {{ line.uom }}</span>
                   @if (line.stockQty !== undefined && line.qty > line.stockQty) {
-                    <span class="short">· only {{ fmt(line.stockQty) }} in stock</span>
+                    <span class="mark low">Only {{ fmt(line.stockQty) }} in stock</span>
                   }
-                </p>
-                <p class="num line-total">{{ money(line.qty * line.rate) }}</p>
-              </ion-label>
+                </div>
+                <span class="line-total num">{{ money(line.qty * line.rate) }}</span>
+              </div>
               <div slot="end" class="stepper">
-                <button (click)="step(line, -1)" [attr.aria-label]="'One less ' + line.item_name">
+                <button type="button" (click)="step(line, -1)" [attr.aria-label]="'One less ' + line.item_name">
                   <ion-icon [name]="line.qty <= 1 ? 'trash-outline' : 'remove-outline'"></ion-icon>
                 </button>
-                <button class="qty num" (click)="editQty(line)" [attr.aria-label]="'Quantity ' + line.qty">
+                <button
+                  type="button"
+                  class="qty num"
+                  (click)="editQty(line)"
+                  [attr.aria-label]="'Quantity ' + line.qty + ', tap to type'"
+                >
                   {{ fmt(line.qty) }}
                 </button>
-                <button (click)="step(line, 1)" [attr.aria-label]="'One more ' + line.item_name">
+                <button type="button" (click)="step(line, 1)" [attr.aria-label]="'One more ' + line.item_name">
                   <ion-icon name="add-outline"></ion-icon>
                 </button>
               </div>
@@ -165,126 +151,177 @@ import { SessionService } from '../../core/session.service';
               <ion-item-option color="danger" (click)="draft.removeLine(line.item_code)">Remove</ion-item-option>
             </ion-item-options>
           </ion-item-sliding>
-        } @empty {
-          <ion-item lines="none" button [detail]="false" (click)="addItems()" class="add-first">
-            <ion-icon slot="start" name="add-circle-outline" color="primary"></ion-icon>
-            <ion-label color="primary">Add items</ion-label>
-          </ion-item>
         }
-      </ion-list>
-
-      @if (d().lines.length) {
-        <p class="hint">Swipe a line left to remove it. Tap the price or quantity to type a value.</p>
-      }
+        <ion-button expand="block" fill="outline" class="add" (click)="addItems()">
+          <ion-icon slot="start" name="add-outline"></ion-icon>
+          {{ d().lines.length ? 'Add more items' : 'Add items' }}
+        </ion-button>
+        @if (d().lines.length) {
+          <p class="hint">Swipe a line left to remove it. Tap a price or quantity to type it.</p>
+        }
+      </section>
     </ion-content>
 
-    <ion-footer>
-      <ion-toolbar>
-        <div class="footer">
-          <div class="sum num">
-            <span>{{ d().lines.length }} {{ d().lines.length === 1 ? 'line' : 'lines' }} · before tax</span>
-            <strong>{{ money(draft.total()) }}</strong>
-          </div>
-          <div class="buttons">
-            <ion-button fill="outline" (click)="save(false)" [disabled]="!ready() || saving()">Save draft</ion-button>
-            <ion-button (click)="save(true)" [disabled]="!ready() || saving()">
-              @if (saving()) {
-                <ion-spinner name="crescent"></ion-spinner>
-              } @else {
-                Submit
-              }
-            </ion-button>
-          </div>
+    <ion-footer class="ion-no-border">
+      <div class="footer">
+        <div class="sum">
+          <span class="count num">{{ money(draft.total()) }}</span>
+          <span class="unit">Before tax</span>
         </div>
-      </ion-toolbar>
+        <ion-button fill="outline" (click)="save(false)" [disabled]="!ready() || saving()">Save draft</ion-button>
+        <ion-button (click)="save(true)" [disabled]="!ready() || saving()">
+          @if (saving()) {
+            <ion-spinner name="crescent"></ion-spinner>
+          } @else {
+            Submit
+          }
+        </ion-button>
+      </div>
     </ion-footer>
   `,
   styles: [
     `
-      .placeholder {
-        color: var(--ion-color-primary);
-        font-weight: 500;
+      .face.draft {
+        --band: var(--ink);
+        margin-top: 8px;
       }
-      h3 {
-        font-weight: 500;
-      }
-      .rate-row {
+      .patient {
         display: flex;
         align-items: center;
-        flex-wrap: wrap;
-        gap: 4px;
-      }
-      .rate {
+        gap: 6px;
+        width: 100%;
+        min-height: 48px;
         padding: 0;
         border: 0;
         background: none;
-        color: var(--ion-color-primary);
+        color: var(--ink);
+        text-align: left;
+        cursor: pointer;
+      }
+      .patient h1 {
+        flex: 1;
+      }
+      .patient .placeholder {
+        color: var(--ink-3);
+      }
+      .patient ion-icon {
+        font-size: 1.25rem;
+        color: var(--ink-3);
+      }
+      .date input {
+        min-height: 40px;
+        padding: 0 8px;
+        border: 1.5px solid var(--rule-ink);
+        border-radius: 3px;
+        background: var(--carton);
+        color: var(--ink);
         font: inherit;
-        text-decoration: underline dotted;
+        font-weight: 700;
+        color-scheme: light dark;
+      }
+      .line-item {
+        --background: transparent;
+        --padding-start: 0;
+        --inner-padding-end: 0;
+        --min-height: 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .line-body {
+        flex: 1;
+        min-width: 0;
+        padding: 12px 0;
+      }
+      .line-body strong {
+        display: block;
+        font-size: 0.9375rem;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+      .line-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        margin-top: 4px;
+        font-size: 0.8125rem;
+        color: var(--ink-3);
+      }
+      .rate {
+        min-height: 32px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        font-weight: 800;
+        text-decoration: underline;
+        text-decoration-style: dotted;
+        text-underline-offset: 3px;
+        cursor: pointer;
       }
       .rate.zero {
-        color: var(--ion-color-danger);
-        font-weight: 600;
-      }
-      .short {
-        color: var(--ion-color-warning-shade);
+        color: var(--out);
       }
       .line-total {
-        color: var(--ion-text-color) !important;
-        font-weight: 600;
+        display: block;
+        margin-top: 2px;
+        font-size: 1.125rem;
+        font-weight: 900;
       }
       .stepper {
         display: flex;
         align-items: center;
-        border-radius: 999px;
-        background: var(--ion-color-light);
+        border: 1.5px solid var(--rule-ink);
+        border-radius: 3px;
+        margin-inline-start: 12px;
       }
       .stepper button {
-        width: 36px;
-        height: 36px;
+        width: 44px;
+        height: 48px;
         display: flex;
         align-items: center;
         justify-content: center;
         border: 0;
         background: transparent;
-        color: var(--ion-color-primary);
-        font-size: 18px;
-        border-radius: 999px;
+        color: var(--ink);
+        font-size: 1.125rem;
+        cursor: pointer;
       }
       .stepper .qty {
         width: auto;
-        min-width: 32px;
-        padding: 0 4px;
-        color: var(--ion-text-color);
-        font-size: 15px;
-        font-weight: 600;
+        min-width: 40px;
+        padding: 0 6px;
+        border-inline: 1px solid var(--rule);
+        font-size: 1.0625rem;
+        font-weight: 900;
+      }
+      .add {
+        margin-top: 14px;
       }
       .hint {
-        margin: 0 24px;
-        font-size: 12px;
-        color: var(--ion-color-medium);
+        margin: 10px 0 24px;
+        font-size: 0.75rem;
+        color: var(--ink-3);
       }
       .footer {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 4px 12px;
+        gap: 8px;
+        padding: 10px 16px calc(10px + var(--ion-safe-area-bottom, 0px));
+        border-top: 2px solid var(--rule-ink);
+        background: var(--board);
       }
       .sum {
+        flex: 1;
+        min-width: 0;
         display: flex;
         flex-direction: column;
       }
-      .sum span {
-        font-size: 12px;
-        color: var(--ion-color-medium);
-      }
-      .sum strong {
-        font-size: 18px;
-      }
-      .buttons {
-        display: flex;
-        gap: 8px;
+      .sum .count {
+        font-size: 1.375rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
     `,
   ],
@@ -300,6 +337,7 @@ export class NewOrderPage implements OnInit {
   readonly draft = inject(OrderDraftService);
   readonly company = inject(CompanyService);
 
+  readonly tabBand = TAB_BANDS['sales-orders'];
   readonly d = this.draft.draft;
   readonly saving = signal(false);
   readonly minDate = today();
@@ -307,16 +345,7 @@ export class NewOrderPage implements OnInit {
   readonly ready = computed(() => !!this.d().customer && this.d().lines.length > 0 && !!this.company.current());
 
   constructor() {
-    addIcons({
-      addCircleOutline,
-      addOutline,
-      businessOutline,
-      calendarOutline,
-      personAddOutline,
-      personCircleOutline,
-      removeOutline,
-      trashOutline,
-    });
+    addIcons({ addOutline, chevronForward, removeOutline, trashOutline });
   }
 
   ngOnInit(): void {
@@ -371,7 +400,7 @@ export class NewOrderPage implements OnInit {
   async clear(): Promise<void> {
     const a = await this.alerts.create({
       header: 'Clear this order?',
-      message: 'The customer and all items are removed from this draft.',
+      message: 'The patient and all items are removed from this draft.',
       buttons: [
         { text: 'Keep', role: 'cancel' },
         { text: 'Clear', role: 'destructive' },

@@ -1,59 +1,33 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import type { RefresherCustomEvent, SegmentCustomEvent, ViewWillEnter } from '@ionic/angular';
+import type { RefresherCustomEvent, ViewWillEnter } from '@ionic/angular';
 import {
   ActionSheetController,
-  IonAvatar,
-  IonBadge,
   IonButton,
-  IonButtons,
-  IonCard,
-  IonCardContent,
   IonContent,
   IonHeader,
   IonIcon,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonListHeader,
   IonRefresher,
   IonRefresherContent,
-  IonSegment,
-  IonSegmentButton,
   IonSkeletonText,
-  IonSpinner,
-  IonTitle,
   IonToolbar,
-  ModalController,
   NavController,
-  ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  addOutline,
-  alertCircleOutline,
-  arrowDown,
-  arrowUp,
-  barcodeOutline,
-  businessOutline,
-  cartOutline,
-  chevronDown,
-  documentTextOutline,
-  timeOutline,
-} from 'ionicons/icons';
+import { alertCircleOutline, arrowDown, arrowUp, chevronDown, chevronForward, timeOutline } from 'ionicons/icons';
 
 import { initials } from '../../components/initials';
+import { StateTagComponent } from '../../components/marks';
 import type { ChartBucket } from '../../components/sales-chart.component';
 import { SalesChartComponent } from '../../components/sales-chart.component';
-import { ScannerComponent } from '../../components/scanner.modal';
+import { bandVar, statusBand } from '../../core/bands';
 import { CompanyService } from '../../core/company.service';
-import type { SalesOrder, SalesPoint, UserProfile } from '../../core/erpnext.service';
+import type { SalesOrder, SalesOrderStatus, SalesPoint, UserProfile } from '../../core/erpnext.service';
 import { ErpnextService, isoDate } from '../../core/erpnext.service';
 import { errorMessage } from '../../core/errors';
 import { formatDate, formatMoney, formatMoneyCompact, formatNumber, formatRelativeDate } from '../../core/format';
-import { warn } from '../../core/haptics';
 import { OrderDraftService } from '../../core/order-draft.service';
 import { SessionService } from '../../core/session.service';
-import { statusColor } from '../../core/status';
+import { TAB_BANDS } from '../tabs/tabs.page';
 
 type Range = '7' | '30' | '90';
 
@@ -70,37 +44,19 @@ interface Kpis {
   imports: [
     IonHeader,
     IonToolbar,
-    IonTitle,
-    IonButtons,
     IonButton,
     IonIcon,
-    IonAvatar,
     IonContent,
     IonRefresher,
     IonRefresherContent,
-    IonSegment,
-    IonSegmentButton,
-    IonCard,
-    IonCardContent,
-    IonList,
-    IonListHeader,
-    IonItem,
-    IonLabel,
-    IonBadge,
     IonSkeletonText,
-    IonSpinner,
     SalesChartComponent,
+    StateTagComponent,
   ],
+  host: { '[style.--tab-band]': 'tabBand' },
   template: `
-    <ion-header class="ion-no-border">
-      <ion-toolbar color="primary">
-        <ion-title>Home</ion-title>
-        <ion-buttons slot="end">
-          <ion-button (click)="openSettings()" aria-label="Settings and profile">
-            <ion-avatar class="me">{{ initials(profile()?.fullName) }}</ion-avatar>
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
+    <ion-header class="carton-bar slim">
+      <ion-toolbar></ion-toolbar>
     </ion-header>
 
     <ion-content>
@@ -108,372 +64,290 @@ interface Kpis {
         <ion-refresher-content></ion-refresher-content>
       </ion-refresher>
 
-      <section class="hello">
-        <h1>{{ greeting() }}{{ profile() ? ', ' + firstName() : '' }}</h1>
-        @if (company.companies().length > 1) {
-          <button class="company" (click)="switchCompany()">
-            <ion-icon name="business-outline"></ion-icon>
-            {{ company.current()?.name }}
-            <ion-icon name="chevron-down"></ion-icon>
-          </button>
-        } @else if (company.current()) {
-          <p class="company static"><ion-icon name="business-outline"></ion-icon> {{ company.current()?.name }}</p>
-        }
-      </section>
-
-      <section class="actions">
-        <button class="action primary" (click)="newOrder()">
-          <ion-icon [name]="draft.lineCount() ? 'cart-outline' : 'add-outline'"></ion-icon>
-          <span>{{ draft.lineCount() ? 'Continue order' : 'New order' }}</span>
-          @if (draft.lineCount()) {
-            <ion-badge color="light" class="pill">{{ draft.lineCount() }}</ion-badge>
+      <header class="page-title today">
+        <div>
+          <h1>Today</h1>
+          @if (company.companies().length > 1) {
+            <button class="company" type="button" (click)="switchCompany()">
+              {{ company.current()?.name }} <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
+            </button>
+          } @else {
+            <p>{{ company.current()?.name ?? '' }}</p>
           }
+        </div>
+        <button class="me" type="button" (click)="openSettings()" aria-label="Settings and profile">
+          {{ initials(profile()?.fullName) }}
         </button>
-        <button class="action" (click)="scan()">
-          <ion-icon name="barcode-outline"></ion-icon>
-          <span>Scan item</span>
-        </button>
-      </section>
+      </header>
 
       @if (error()) {
         <div class="state">
           <ion-icon class="state-icon" name="alert-circle-outline"></ion-icon>
           <p>{{ error() }}</p>
-          <ion-button fill="outline" (click)="load()">Retry</ion-button>
+          <ion-button fill="outline" (click)="load()">Try again</ion-button>
         </div>
       } @else {
-        <ion-card class="sales">
-          <ion-card-content>
-            <div class="sales-head">
-              <span class="eyebrow">Sales</span>
-              <ion-segment [value]="range()" (ionChange)="onRange($event)" class="range">
-                <ion-segment-button value="7"><ion-label>7D</ion-label></ion-segment-button>
-                <ion-segment-button value="30"><ion-label>30D</ion-label></ion-segment-button>
-                <ion-segment-button value="90"><ion-label>90D</ion-label></ion-segment-button>
-              </ion-segment>
+        <article class="face" [style.--band]="tabBand">
+          <div class="face-band">
+            <span>Sales · {{ range() }} days{{ anchor() ? ' to ' + formatDate(anchor()) : '' }}</span>
+          </div>
+          <div class="face-body">
+            <div class="chip-row ranges" role="group" aria-label="Period">
+              @for (r of ranges; track r) {
+                <button class="chip" type="button" [attr.aria-pressed]="range() === r" (click)="setRange(r)">
+                  {{ r }} days
+                </button>
+              }
             </div>
 
             @if (kpis(); as k) {
-              <div class="hero num">{{ money(k.total) }}</div>
-              <div
-                class="delta"
-                [class.up]="delta(k.total, k.prevTotal) > 0"
-                [class.down]="delta(k.total, k.prevTotal) < 0"
-              >
+              <div class="count num hero">{{ money(k.total) }}</div>
+              <p class="delta" [class.up]="delta(k) > 0" [class.down]="delta(k) < 0">
                 @if (k.prevTotal > 0) {
-                  <ion-icon [name]="delta(k.total, k.prevTotal) >= 0 ? 'arrow-up' : 'arrow-down'"></ion-icon>
-                  {{ pctText(delta(k.total, k.prevTotal)) }} vs previous {{ range() }} days
+                  <ion-icon [name]="delta(k) >= 0 ? 'arrow-up' : 'arrow-down'" aria-hidden="true"></ion-icon>
+                  <strong>{{ pctText(delta(k)) }}</strong> {{ delta(k) >= 0 ? 'more' : 'less' }} than the {{ range() }}
+                  days before
                 } @else {
-                  <span>No sales in the previous {{ range() }} days</span>
+                  No sales in the {{ range() }} days before
                 }
-              </div>
+              </p>
               <app-sales-chart [buckets]="buckets()" [currency]="company.currency()"></app-sales-chart>
               @if (anchor()) {
-                <p class="stale">
-                  <ion-icon name="time-outline"></ion-icon>
+                <p class="note">
+                  <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
                   <span>
                     Showing the {{ range() }} days up to {{ formatDate(anchor()) }}.
-                    <button class="link" (click)="setAnchor(null)">Back to today</button>
+                    <button class="link" type="button" (click)="setAnchor(null)">Back to today</button>
                   </span>
                 </p>
               } @else if (k.orders === 0 && lastSale()) {
-                <p class="stale">
-                  <ion-icon name="time-outline"></ion-icon>
+                <p class="note">
+                  <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
                   <span>
                     No submitted orders in this period. The last one was {{ formatDate(lastSale()) }}.
-                    <button class="link" (click)="setAnchor(lastSale())">
+                    <button class="link" type="button" (click)="setAnchor(lastSale())">
                       Show up to {{ formatDate(lastSale()) }}
                     </button>
                   </span>
                 </p>
               }
-              <div class="stats num">
+              <dl class="figures">
                 <div>
-                  <span>Orders</span><strong>{{ fmt(k.orders) }}</strong>
+                  <dt>Orders</dt>
+                  <dd class="num">{{ fmt(k.orders) }}</dd>
                 </div>
                 <div>
-                  <span>Avg. order</span><strong>{{ k.orders ? compact(k.total / k.orders) : '—' }}</strong>
+                  <dt>Average order</dt>
+                  <dd class="num">{{ k.orders ? compact(k.total / k.orders) : '—' }}</dd>
                 </div>
                 <div>
-                  <span>Per day</span><strong>{{ compact(k.total / +range()) }}</strong>
+                  <dt>Per day</dt>
+                  <dd class="num">{{ compact(k.total / +range()) }}</dd>
                 </div>
-              </div>
+              </dl>
             } @else {
               <ion-skeleton-text animated class="sk-hero"></ion-skeleton-text>
               <ion-skeleton-text animated class="sk-chart"></ion-skeleton-text>
             }
-          </ion-card-content>
-        </ion-card>
+          </div>
+        </article>
 
-        <div class="tiles">
-          <button class="tile" (click)="openOrders('To Deliver and Bill')">
-            <span>Open orders</span>
-            <strong class="num">{{ counts() ? compact2(counts()!.open) : '…' }}</strong>
+        @if (draft.lineCount()) {
+          <button class="carton resume" type="button" (click)="newOrder()">
+            <div>
+              <h2>Order in progress</h2>
+              <p class="facts">
+                {{ draft.draft().customer?.customer_name ?? 'No patient chosen yet' }} · {{ draft.lineCount() }}
+                {{ draft.lineCount() === 1 ? 'line' : 'lines' }}
+              </p>
+            </div>
+            <div class="end"><span class="unit">Resume</span></div>
           </button>
-          <button class="tile" [class.warn]="(counts()?.overdue ?? 0) > 0" (click)="openOrders('To Deliver and Bill')">
-            <span>Past delivery date</span>
-            <strong class="num">{{ counts() ? compact2(counts()!.overdue) : '…' }}</strong>
-          </button>
-          <button class="tile" (click)="openOrders('Draft')">
-            <span>Drafts</span>
-            <strong class="num">{{ counts() ? compact2(counts()!.drafts) : '…' }}</strong>
-          </button>
-        </div>
+        }
 
-        <ion-list inset class="recent">
-          <ion-list-header>
-            <ion-label>Recent orders</ion-label>
-            <ion-button size="small" (click)="openOrders('')">See all</ion-button>
-          </ion-list-header>
-          @if (recent() === null) {
-            <ion-item lines="none"><ion-spinner name="dots"></ion-spinner></ion-item>
-          } @else if (recent()!.length === 0) {
-            <ion-item lines="none"><ion-label color="medium">No orders yet.</ion-label></ion-item>
+        <section class="panel" aria-labelledby="orders-h">
+          <h2 id="orders-h">Orders to act on</h2>
+          <button class="line" type="button" (click)="openOrders('To Deliver and Bill')">
+            <span>Open, to deliver and bill</span>
+            <span class="big num">{{ counts() ? compactCount(counts()!.open) : '…' }}</span>
+          </button>
+          <button class="line" type="button" (click)="openOrders('To Deliver and Bill')">
+            <span>Past their delivery date</span>
+            <span class="big num" [class.late]="(counts()?.overdue ?? 0) > 0">
+              {{ counts() ? compactCount(counts()!.overdue) : '…' }}
+            </span>
+          </button>
+          <button class="line" type="button" (click)="openOrders('Draft')">
+            <span>Drafts not submitted</span>
+            <span class="big num">{{ counts() ? compactCount(counts()!.drafts) : '…' }}</span>
+          </button>
+        </section>
+
+        <section class="panel recent-h" aria-labelledby="recent-h">
+          <h2 id="recent-h">Latest orders</h2>
+        </section>
+        @if (recent() === null) {
+          @for (g of [1, 2, 3]; track g) {
+            <div class="carton ghost" aria-hidden="true">
+              <div><i></i><i></i></div>
+              <b></b>
+            </div>
           }
-          @for (so of recent() ?? []; track so.name) {
-            <ion-item button (click)="openOrder(so)" [detail]="false">
-              <ion-label>
+        } @else {
+          @for (so of recent()!; track so.name) {
+            <button class="carton" type="button" [style.--band]="band(so.status)" (click)="openOrder(so)">
+              <div>
                 <h3>{{ so.customer_name || so.customer }}</h3>
-                <p>{{ so.name }} · {{ relDate(so.transaction_date) }}</p>
-              </ion-label>
-              <div slot="end" class="end">
-                <span class="num amount">{{ formatMoney(so.grand_total, so.currency) }}</span>
-                <ion-badge class="pill" [color]="statusColor(so.status)">{{ so.status }}</ion-badge>
+                <p class="facts num">{{ so.name }} · {{ relDate(so.transaction_date) }}</p>
               </div>
-            </ion-item>
+              <div class="end">
+                <span class="amount num">{{ formatMoney(so.grand_total, so.currency) }}</span>
+                <app-state-tag [status]="so.status"></app-state-tag>
+              </div>
+            </button>
+          } @empty {
+            <p class="none">No orders yet.</p>
           }
-        </ion-list>
+          <div class="all">
+            <ion-button fill="outline" expand="block" (click)="openOrders('')">All orders</ion-button>
+          </div>
+        }
       }
     </ion-content>
   `,
   styles: [
     `
-      .me {
-        width: 32px;
-        height: 32px;
+      .today {
         display: flex;
-        align-items: center;
-        justify-content: center;
-        background: rgba(255, 255, 255, 0.22);
-        color: #fff;
-        font-size: 13px;
-        font-weight: 700;
-      }
-      .hello {
-        padding: 20px 16px 4px;
-        background: var(--ion-color-primary);
-        color: var(--ion-color-primary-contrast);
-        padding-bottom: 56px;
-        margin-bottom: -40px;
-      }
-      .hello h1 {
-        margin: 0 0 6px;
-        font-size: 24px;
-        font-weight: 700;
-        letter-spacing: -0.01em;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
       }
       .company {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 4px 10px 4px 8px;
-        margin: 0;
-        border-radius: 999px;
-        border: 0;
-        background: rgba(255, 255, 255, 0.16);
-        color: inherit;
-        font-size: 13px;
-      }
-      .company.static {
-        background: transparent;
-        padding-left: 0;
-      }
-      .actions {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        padding: 0 16px;
-        position: relative;
-      }
-      .action {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 14px;
-        border: 0;
-        border-radius: 14px;
-        background: var(--ion-card-background, var(--ion-item-background, #fff));
-        color: var(--ion-text-color);
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-        font-size: 15px;
-        font-weight: 600;
-        text-align: left;
-      }
-      .action ion-icon {
-        font-size: 22px;
-        color: var(--ion-color-primary);
-      }
-      .action.primary {
-        background: var(--ion-color-primary-shade);
-        color: var(--ion-color-primary-contrast);
-      }
-      .action.primary ion-icon {
-        color: inherit;
-      }
-      .action ion-badge {
-        margin-left: auto;
-      }
-
-      ion-card.sales {
-        margin: 14px 16px 0;
-        border-radius: 16px;
-      }
-      .sales-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-      }
-      .eyebrow {
-        font-size: 13px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--ion-color-medium);
-      }
-      .range {
-        width: 168px;
-      }
-      .link {
+        gap: 4px;
+        min-height: 36px;
+        margin-top: 2px;
         padding: 0;
         border: 0;
         background: none;
-        color: var(--ion-color-primary);
+        color: var(--ink-2);
         font: inherit;
-        font-weight: 600;
+        font-size: 0.875rem;
+        font-weight: 700;
+        cursor: pointer;
       }
-      .range ion-segment-button {
-        min-height: 28px;
-        --padding-top: 0;
-        --padding-bottom: 0;
-        --padding-start: 4px;
-        --padding-end: 4px;
-        font-size: 12px;
-        min-width: 0;
+      .me {
+        flex: none;
+        width: 48px;
+        height: 48px;
+        border: 1.5px solid var(--rule-ink);
+        border-radius: 3px;
+        background: var(--carton);
+        color: var(--ink);
+        font: inherit;
+        font-weight: 900;
+        cursor: pointer;
+      }
+      .ranges {
+        padding: 0 0 12px;
+      }
+      .ranges .chip {
+        min-height: 36px;
       }
       .hero {
-        margin-top: 10px;
-        font-size: 30px;
-        font-weight: 700;
-        color: var(--ion-text-color);
-        letter-spacing: -0.02em;
+        font-size: 2.25rem;
       }
       .delta {
         display: flex;
         align-items: center;
         gap: 4px;
-        font-size: 13px;
-        color: var(--ion-color-medium);
-        margin-bottom: 4px;
+        margin: 6px 0 4px;
+        font-size: 0.8125rem;
+        color: var(--ink-2);
       }
       .delta.up ion-icon {
-        color: var(--ion-color-success);
+        color: var(--ok);
       }
       .delta.down ion-icon {
-        color: var(--ion-color-danger);
+        color: var(--out);
       }
-      .stale {
+      .note {
         display: flex;
         gap: 6px;
         align-items: flex-start;
         margin: 4px 0 0;
-        font-size: 13px;
-        color: var(--ion-color-medium);
+        font-size: 0.8125rem;
+        color: var(--ink-2);
       }
-      .stale ion-icon {
+      .note ion-icon {
         flex: none;
         margin-top: 2px;
       }
-      .stats {
+      .link {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        font-weight: 800;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .figures {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        margin-top: 12px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 14px 0 0;
         padding-top: 12px;
-        border-top: 1px solid var(--ion-background-color-step-150, #eee);
+        border-top: 1px solid var(--rule);
       }
-      .stats div {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
+      .figures dt {
+        font-size: 0.75rem;
+        color: var(--ink-3);
       }
-      .stats span {
-        font-size: 12px;
-        color: var(--ion-color-medium);
-      }
-      .stats strong {
-        font-size: 16px;
-        color: var(--ion-text-color);
+      .figures dd {
+        margin: 4px 0 0;
+        font-size: 1.0625rem;
+        font-weight: 900;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .sk-hero {
-        width: 55%;
-        height: 32px;
-        margin: 12px 0;
+        width: 60%;
+        height: 36px;
       }
       .sk-chart {
-        width: 100%;
         height: 160px;
-        border-radius: 8px;
+        margin-top: 12px;
       }
-
-      .tiles {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
-        padding: 12px 16px 0;
+      .resume {
+        --band: var(--ink);
+        border: 1.5px dashed var(--rule-ink);
       }
-      .tile {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 6px;
-        padding: 12px;
-        border: 0;
-        border-radius: 14px;
-        background: var(--ion-card-background, var(--ion-item-background, #fff));
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-        text-align: left;
-        color: var(--ion-text-color);
+      .big {
+        font-size: 1.5rem;
+        font-weight: 900 !important;
       }
-      .tile span {
-        font-size: 12px;
-        color: var(--ion-color-medium);
-        line-height: 1.2;
-        min-height: 2.4em;
+      .big.late {
+        color: var(--out);
       }
-      .tile strong {
-        font-size: 20px;
-        font-weight: 700;
-      }
-      .tile.warn strong {
-        color: var(--ion-color-danger);
-      }
-
-      .recent {
-        margin-top: 16px;
-      }
-      .recent h3 {
-        font-weight: 500;
-      }
-      .end {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 4px;
+      .recent-h {
+        margin-bottom: 8px;
       }
       .amount {
-        font-weight: 600;
-        font-size: 14px;
+        font-size: 1rem;
+        font-weight: 900;
+      }
+      .none {
+        margin: 0 16px;
+        color: var(--ink-3);
+      }
+      .all {
+        padding: 4px 16px 24px;
       }
     `,
   ],
@@ -482,12 +356,12 @@ export class HomePage implements ViewWillEnter {
   private readonly erp = inject(ErpnextService);
   private readonly session = inject(SessionService);
   private readonly nav = inject(NavController);
-  private readonly modals = inject(ModalController);
   private readonly sheets = inject(ActionSheetController);
-  private readonly toasts = inject(ToastController);
   readonly company = inject(CompanyService);
   readonly draft = inject(OrderDraftService);
 
+  readonly tabBand = TAB_BANDS.home;
+  readonly ranges: Range[] = ['7', '30', '90'];
   readonly range = signal<Range>('30');
   readonly profile = signal<UserProfile | null>(null);
   readonly kpis = signal<Kpis | null>(null);
@@ -503,7 +377,6 @@ export class HomePage implements ViewWillEnter {
   readonly formatMoney = formatMoney;
   readonly formatDate = formatDate;
   readonly relDate = formatRelativeDate;
-  readonly statusColor = statusColor;
   readonly fmt = formatNumber;
 
   readonly firstName = computed(() => (this.profile()?.fullName ?? '').split(/\s+/)[0]);
@@ -549,29 +422,31 @@ export class HomePage implements ViewWillEnter {
   private salesReq = 0;
 
   constructor() {
-    addIcons({
-      addOutline,
-      alertCircleOutline,
-      arrowDown,
-      arrowUp,
-      barcodeOutline,
-      businessOutline,
-      cartOutline,
-      chevronDown,
-      documentTextOutline,
-      timeOutline,
-    });
+    addIcons({ alertCircleOutline, arrowDown, arrowUp, chevronDown, chevronForward, timeOutline });
+  }
+
+  band(status: SalesOrderStatus): string {
+    return bandVar(statusBand(status).band);
+  }
+
+  setRange(r: Range): void {
+    if (r === this.range()) return;
+    this.range.set(r);
+    this.reloadSales();
+  }
+
+  delta(k: Kpis): number {
+    return k.prevTotal > 0 ? (k.total - k.prevTotal) / k.prevTotal : 0;
+  }
+
+  compactCount(n: number): string {
+    return n >= 10000 ? new Intl.NumberFormat(undefined, { notation: 'compact' }).format(n) : formatNumber(n);
   }
 
   ionViewWillEnter(): void {
     // Fresh numbers when coming back to the tab (e.g. after creating an order).
     void this.load(this.loadedOnce);
     this.loadedOnce = true;
-  }
-
-  greeting(): string {
-    const h = new Date().getHours();
-    return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   }
 
   /** `quiet` keeps the current numbers on screen while refreshing. */
@@ -639,11 +514,6 @@ export class HomePage implements ViewWillEnter {
     });
   }
 
-  onRange(ev: SegmentCustomEvent): void {
-    this.range.set((ev.detail.value as Range) ?? '30');
-    this.reloadSales();
-  }
-
   setAnchor(date: string | null): void {
     this.anchor.set(date);
     this.reloadSales();
@@ -687,26 +557,6 @@ export class HomePage implements ViewWillEnter {
     void this.nav.navigateForward('/tabs/sales-orders/new');
   }
 
-  async scan(): Promise<void> {
-    const m = await this.modals.create({ component: ScannerComponent });
-    await m.present();
-    const { data, role } = await m.onWillDismiss<string>();
-    if (role !== 'scan' || !data) return;
-    try {
-      const code = await this.erp.findItemByCode(data);
-      if (code) {
-        void this.nav.navigateForward(['/tabs/items', code]);
-        return;
-      }
-      warn();
-      const t = await this.toasts.create({ message: `No item with barcode or code “${data}”.`, duration: 2500 });
-      await t.present();
-    } catch (e) {
-      const t = await this.toasts.create({ message: errorMessage(e, 'that item'), duration: 2500 });
-      await t.present();
-    }
-  }
-
   openOrders(status: string): void {
     void this.nav.navigateRoot('/tabs/sales-orders', { queryParams: status ? { status } : {} });
   }
@@ -725,14 +575,6 @@ export class HomePage implements ViewWillEnter {
 
   compact(v: number): string {
     return formatMoneyCompact(v, this.company.currency());
-  }
-
-  compact2(n: number): string {
-    return n >= 10000 ? new Intl.NumberFormat(undefined, { notation: 'compact' }).format(n) : formatNumber(n);
-  }
-
-  delta(now: number, prev: number): number {
-    return prev > 0 ? (now - prev) / prev : 0;
   }
 
   pctText(d: number): string {

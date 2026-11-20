@@ -5,20 +5,14 @@ import type { RefresherCustomEvent } from '@ionic/angular';
 import {
   AlertController,
   IonBackButton,
-  IonBadge,
   IonButton,
   IonButtons,
   IonContent,
   IonHeader,
   IonIcon,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonListHeader,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
-  IonSpinner,
   IonTitle,
   IonToolbar,
   NavController,
@@ -27,14 +21,16 @@ import { addIcons } from 'ionicons';
 import { alertCircleOutline, callOutline, cartOutline, logoWhatsapp, mailOutline } from 'ionicons/icons';
 
 import { initials } from '../../components/initials';
+import { StateTagComponent } from '../../components/marks';
+import { bandVar, statusBand } from '../../core/bands';
 import { CompanyService } from '../../core/company.service';
-import type { Customer, CustomerStats, SalesOrder } from '../../core/erpnext.service';
+import type { Customer, CustomerStats, SalesOrder, SalesOrderStatus } from '../../core/erpnext.service';
 import { ErpnextService } from '../../core/erpnext.service';
 import { errorMessage } from '../../core/errors';
 import { formatMoney, formatMoneyCompact, formatNumber, formatRelativeDate } from '../../core/format';
 import { OrderDraftService } from '../../core/order-draft.service';
 import { SessionService } from '../../core/session.service';
-import { statusColor } from '../../core/status';
+import { TAB_BANDS } from '../tabs/tabs.page';
 
 @Component({
   selector: 'app-customer-detail',
@@ -50,19 +46,17 @@ import { statusColor } from '../../core/status';
     IonContent,
     IonRefresher,
     IonRefresherContent,
-    IonList,
-    IonListHeader,
-    IonItem,
-    IonLabel,
-    IonBadge,
     IonSkeletonText,
-    IonSpinner,
+    StateTagComponent,
   ],
+  host: { '[style.--tab-band]': 'tabBand' },
   template: `
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start"><ion-back-button defaultHref="/tabs/customers"></ion-back-button></ion-buttons>
-        <ion-title>{{ customer()?.customer_name ?? name }}</ion-title>
+    <ion-header class="carton-bar">
+      <ion-toolbar>
+        <ion-buttons slot="start"
+          ><ion-back-button defaultHref="/tabs/customers" text=""></ion-back-button
+        ></ion-buttons>
+        <ion-title>Patient</ion-title>
       </ion-toolbar>
     </ion-header>
 
@@ -75,55 +69,74 @@ import { statusColor } from '../../core/status';
         <div class="state">
           <ion-icon class="state-icon" name="alert-circle-outline"></ion-icon>
           <p>{{ error() }}</p>
-          <ion-button fill="outline" (click)="load()">Retry</ion-button>
+          <ion-button fill="outline" (click)="load()">Try again</ion-button>
         </div>
       } @else if (!customer()) {
-        <div class="state"><ion-spinner name="crescent"></ion-spinner></div>
+        <article class="face" aria-busy="true">
+          <div class="face-band">&nbsp;</div>
+          <div class="face-body"><ion-skeleton-text animated style="width: 70%; height: 24px"></ion-skeleton-text></div>
+        </article>
       } @else {
         @let c = customer()!;
-        <section class="head">
-          <div class="avatar">{{ initials(c.customer_name) }}</div>
-          <h1>{{ c.customer_name }}</h1>
-          <p>{{ c.customer_group }} · {{ c.territory }}</p>
-          <div class="contact">
-            @if (phone(c); as p) {
-              <a [href]="'tel:' + p" class="chip"><ion-icon name="call-outline"></ion-icon> Call</a>
-              <a [href]="'https://wa.me/' + p.replace('+', '')" target="_blank" rel="noopener" class="chip">
-                <ion-icon name="logo-whatsapp"></ion-icon> WhatsApp
-              </a>
-            }
-            @if (c.email_id) {
-              <a [href]="'mailto:' + c.email_id" class="chip"><ion-icon name="mail-outline"></ion-icon> Email</a>
-            }
+        <article class="face" [style.--band]="tabBand">
+          <div class="face-band">
+            <span>{{ c.customer_group === 'All Customer Groups' ? 'Patient' : c.customer_group }}</span>
+            <span>{{ initials(c.customer_name) }}</span>
           </div>
-        </section>
+          <div class="face-body">
+            <h1>{{ c.customer_name }}</h1>
+            <p class="sub">{{ c.territory === 'All Territories' ? 'No territory set' : c.territory }}</p>
 
-        <div class="stats">
-          <div>
-            <span>Lifetime sales</span>
-            @if (stats(); as s) {
-              <strong class="num">{{ compact(s.orderTotal) }}</strong>
-            } @else {
-              <ion-skeleton-text animated></ion-skeleton-text>
+            <dl class="figures">
+              <div>
+                <dt>Lifetime sales</dt>
+                <dd class="num">
+                  @if (stats(); as s) {
+                    {{ compact(s.orderTotal) }}
+                  } @else {
+                    <ion-skeleton-text animated></ion-skeleton-text>
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>Orders</dt>
+                <dd class="num">
+                  @if (stats(); as s) {
+                    {{ fmt(s.orderCount) }}
+                  } @else {
+                    <ion-skeleton-text animated></ion-skeleton-text>
+                  }
+                </dd>
+              </div>
+              <div [class.due]="(stats()?.outstanding ?? 0) > 0">
+                <dt>Unpaid invoices</dt>
+                <dd class="num">
+                  @if (stats(); as s) {
+                    {{ compact(s.outstanding) }}
+                  } @else {
+                    <ion-skeleton-text animated></ion-skeleton-text>
+                  }
+                </dd>
+              </div>
+            </dl>
+
+            @if (phone(c) || c.email_id) {
+              <div class="contact">
+                @if (phone(c); as p) {
+                  <a [href]="'tel:' + p" class="contact-btn"><ion-icon name="call-outline"></ion-icon> Call</a>
+                  <a [href]="'https://wa.me/' + p.replace('+', '')" target="_blank" rel="noopener" class="contact-btn">
+                    <ion-icon name="logo-whatsapp"></ion-icon> WhatsApp
+                  </a>
+                }
+                @if (c.email_id) {
+                  <a [href]="'mailto:' + c.email_id" class="contact-btn"
+                    ><ion-icon name="mail-outline"></ion-icon> Email</a
+                  >
+                }
+              </div>
             }
           </div>
-          <div>
-            <span>Orders</span>
-            @if (stats(); as s) {
-              <strong class="num">{{ fmt(s.orderCount) }}</strong>
-            } @else {
-              <ion-skeleton-text animated></ion-skeleton-text>
-            }
-          </div>
-          <div [class.due]="(stats()?.outstanding ?? 0) > 0">
-            <span>Unpaid invoices</span>
-            @if (stats(); as s) {
-              <strong class="num">{{ compact(s.outstanding) }}</strong>
-            } @else {
-              <ion-skeleton-text animated></ion-skeleton-text>
-            }
-          </div>
-        </div>
+        </article>
 
         <div class="cta">
           <ion-button expand="block" (click)="newOrder()">
@@ -131,120 +144,97 @@ import { statusColor } from '../../core/status';
           </ion-button>
         </div>
 
-        <ion-list inset>
-          <ion-list-header><ion-label>Recent orders</ion-label></ion-list-header>
-          @if (orders() === null) {
-            <ion-item lines="none"><ion-spinner name="dots"></ion-spinner></ion-item>
-          } @else {
-            @for (so of orders()!; track so.name) {
-              <ion-item button [detail]="false" (click)="openOrder(so)">
-                <ion-label>
-                  <h3 class="num">{{ so.name }}</h3>
-                  <p>{{ relDate(so.transaction_date) }}</p>
-                </ion-label>
-                <div slot="end" class="end">
-                  <span class="num amount">{{ formatMoney(so.grand_total, so.currency) }}</span>
-                  <ion-badge class="pill" [color]="statusColor(so.status)">{{ so.status }}</ion-badge>
-                </div>
-              </ion-item>
-            } @empty {
-              <ion-item lines="none"><ion-label color="medium">No orders yet.</ion-label></ion-item>
-            }
+        <section class="panel orders" aria-labelledby="recent">
+          <h2 id="recent">Recent orders</h2>
+        </section>
+        @if (orders() === null) {
+          <div class="carton ghost" aria-hidden="true">
+            <div><i></i><i></i></div>
+            <b></b>
+          </div>
+        } @else {
+          @for (so of orders()!; track so.name) {
+            <button
+              class="carton"
+              type="button"
+              [class.inactive]="so.status === 'Cancelled' || so.status === 'Closed'"
+              [style.--band]="band(so.status)"
+              (click)="openOrder(so)"
+            >
+              <div>
+                <h3 class="num">{{ so.name }}</h3>
+                <p class="facts">{{ relDate(so.transaction_date) }}</p>
+              </div>
+              <div class="end">
+                <span class="amount num">{{ formatMoney(so.grand_total, so.currency) }}</span>
+                <app-state-tag [status]="so.status"></app-state-tag>
+              </div>
+            </button>
+          } @empty {
+            <p class="none">No orders yet.</p>
           }
-        </ion-list>
+        }
       }
     </ion-content>
   `,
   styles: [
     `
-      .head {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        padding: 24px 16px 8px;
+      .face {
+        margin-top: 8px;
       }
-      .avatar {
-        width: 72px;
-        height: 72px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--ion-color-primary);
-        color: var(--ion-color-primary-contrast);
-        font-size: 26px;
-        font-weight: 700;
+      .figures {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 16px 0 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
       }
-      h1 {
-        margin: 12px 0 2px;
-        font-size: 22px;
-        font-weight: 700;
+      .figures dt {
+        font-size: 0.75rem;
+        color: var(--ink-3);
       }
-      .head p {
-        margin: 0;
-        color: var(--ion-color-medium);
-        font-size: 14px;
+      .figures dd {
+        margin: 4px 0 0;
+        font-size: 1.25rem;
+        font-weight: 900;
+        letter-spacing: -0.01em;
+      }
+      .figures .due dd {
+        color: var(--out);
       }
       .contact {
         display: flex;
-        gap: 8px;
-        margin-top: 12px;
         flex-wrap: wrap;
-        justify-content: center;
+        gap: 8px;
+        margin-top: 14px;
       }
-      .chip {
+      .contact-btn {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 8px 14px;
-        border-radius: 999px;
-        background: var(--ion-color-light);
-        color: var(--ion-color-primary);
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1.5px solid var(--rule-ink);
+        border-radius: 3px;
+        color: var(--ink);
         text-decoration: none;
-        font-size: 14px;
-        font-weight: 600;
-      }
-      .stats {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        margin: 16px;
-        padding: 14px;
-        border-radius: 14px;
-        background: var(--ion-color-light);
-      }
-      .stats div {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-      }
-      .stats span {
-        font-size: 12px;
-        color: var(--ion-color-medium);
-      }
-      .stats strong {
-        font-size: 17px;
-      }
-      .stats .due strong {
-        color: var(--ion-color-danger);
+        font-size: 0.875rem;
+        font-weight: 800;
       }
       .cta {
-        padding: 0 16px;
+        padding: 0 16px 8px;
       }
-      h3 {
-        font-weight: 500;
-      }
-      .end {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 4px;
+      .panel.orders {
+        margin-bottom: 8px;
       }
       .amount {
-        font-weight: 600;
-        font-size: 14px;
+        font-size: 1rem;
+        font-weight: 900;
+      }
+      .none {
+        margin: 0 16px 24px;
+        color: var(--ink-3);
       }
     `,
   ],
@@ -257,6 +247,7 @@ export class CustomerDetailPage implements OnInit {
   private readonly draft = inject(OrderDraftService);
   private readonly company = inject(CompanyService);
 
+  readonly tabBand = TAB_BANDS.customers;
   readonly name = inject(ActivatedRoute).snapshot.paramMap.get('name') ?? '';
   readonly customer = signal<Customer | null>(null);
   readonly stats = signal<CustomerStats | null>(null);
@@ -266,11 +257,14 @@ export class CustomerDetailPage implements OnInit {
   readonly initials = initials;
   readonly formatMoney = formatMoney;
   readonly relDate = formatRelativeDate;
-  readonly statusColor = statusColor;
   readonly fmt = formatNumber;
 
   constructor() {
     addIcons({ alertCircleOutline, callOutline, cartOutline, logoWhatsapp, mailOutline });
+  }
+
+  band(status: SalesOrderStatus): string {
+    return bandVar(statusBand(status).band);
   }
 
   ngOnInit(): void {
@@ -316,7 +310,7 @@ export class CustomerDetailPage implements OnInit {
     const current = this.draft.draft().customer;
     if (this.draft.lineCount() > 0 && current && current.name !== c.name) {
       const a = await this.alerts.create({
-        header: 'Switch customer?',
+        header: 'Switch patient?',
         message: `You have an order in progress for ${current.customer_name}. Its items will move to ${c.customer_name}.`,
         buttons: [
           { text: 'Cancel', role: 'cancel' },

@@ -1,50 +1,39 @@
 import type { OnInit } from '@angular/core';
-import { Component, inject, signal } from '@angular/core';
-import type {
-  InfiniteScrollCustomEvent,
-  RefresherCustomEvent,
-  SearchbarCustomEvent,
-  SelectCustomEvent,
-} from '@ionic/angular';
+import { Component, computed, inject, signal } from '@angular/core';
+import type { InfiniteScrollCustomEvent, RefresherCustomEvent, SearchbarCustomEvent } from '@ionic/angular';
 import {
-  IonBadge,
   IonButton,
-  IonButtons,
   IonContent,
   IonHeader,
   IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
-  IonItem,
-  IonLabel,
-  IonList,
   IonRefresher,
   IonRefresherContent,
   IonSearchbar,
-  IonSelect,
-  IonSelectOption,
-  IonSpinner,
-  IonThumbnail,
-  IonTitle,
   IonToolbar,
   ModalController,
   NavController,
   ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircleOutline, barcodeOutline, cubeOutline } from 'ionicons/icons';
+import { alertCircleOutline, barcodeOutline, cubeOutline, searchOutline } from 'ionicons/icons';
 
+import { StockMarkComponent } from '../../components/marks';
 import { ScannerComponent } from '../../components/scanner.modal';
+import { bandVar, categoryBand, categoryLabel } from '../../core/bands';
+import { CompanyService } from '../../core/company.service';
 import type { Item, ItemFilters, ItemGroup } from '../../core/erpnext.service';
 import { ErpnextService } from '../../core/erpnext.service';
 import { errorMessage } from '../../core/errors';
 import { formatNumber } from '../../core/format';
 import { warn } from '../../core/haptics';
 import { SessionService } from '../../core/session.service';
-import { stockColor } from '../../core/status';
+import { TAB_BANDS } from '../tabs/tabs.page';
 
 const ROOT_GROUP = 'All Item Groups';
-
+/** ERPNext folders that only hold other groups; their children are the real categories. */
+const CONTAINER = /GROUPES D'ARTICLES/i;
 const PAGE_SIZE = 20;
 
 @Component({
@@ -53,52 +42,20 @@ const PAGE_SIZE = 20;
   imports: [
     IonHeader,
     IonToolbar,
-    IonTitle,
-    IonButtons,
     IonButton,
     IonIcon,
     IonContent,
     IonSearchbar,
-    IonSelect,
-    IonSelectOption,
-    IonList,
-    IonItem,
-    IonLabel,
-    IonThumbnail,
-    IonBadge,
     IonRefresher,
     IonRefresherContent,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
-    IonSpinner,
+    StockMarkComponent,
   ],
+  host: { '[style.--tab-band]': 'tabBand' },
   template: `
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Items</ion-title>
-        <ion-buttons slot="end">
-          <ion-button (click)="scan()" aria-label="Scan barcode">
-            <ion-icon slot="icon-only" name="barcode-outline"></ion-icon>
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar
-          placeholder="Search by name or code"
-          [debounce]="400"
-          (ionInput)="onSearch($event)"
-        ></ion-searchbar>
-      </ion-toolbar>
-      @if (groups().length > 0) {
-        <ion-toolbar>
-          <ion-select label="Category" interface="popover" [value]="selectedGroup" (ionChange)="onGroupChange($event)">
-            <ion-select-option value="">All categories</ion-select-option>
-            @for (g of groups(); track g.name) {
-              <ion-select-option [value]="g.name">{{ g.name }}</ion-select-option>
-            }
-          </ion-select>
-        </ion-toolbar>
-      }
+    <ion-header class="carton-bar slim">
+      <ion-toolbar></ion-toolbar>
     </ion-header>
 
     <ion-content>
@@ -106,41 +63,96 @@ const PAGE_SIZE = 20;
         <ion-refresher-content></ion-refresher-content>
       </ion-refresher>
 
+      <header class="page-title">
+        <h1>Stock</h1>
+        <p>{{ company.current()?.name ?? 'Loading company…' }} · all warehouses</p>
+      </header>
+
+      <div class="ruled-field" role="search">
+        <ion-searchbar
+          placeholder="Search items"
+          [debounce]="400"
+          [searchIcon]="'search-outline'"
+          (ionInput)="onSearch($event)"
+          aria-label="Search items by name or code"
+        ></ion-searchbar>
+        <button class="field-action" type="button" (click)="scan()" aria-label="Scan a barcode">
+          <ion-icon name="barcode-outline" aria-hidden="true"></ion-icon>
+          Scan
+        </button>
+      </div>
+
+      @if (chipGroups().length > 0) {
+        <nav class="chip-row" aria-label="Filter by category">
+          <button class="chip" type="button" [attr.aria-pressed]="selectedGroup() === ''" (click)="selectGroup('')">
+            All
+          </button>
+          @for (g of chipGroups(); track g.name) {
+            <button
+              class="chip"
+              type="button"
+              [style.--band]="band(g.name)"
+              [attr.aria-pressed]="selectedGroup() === g.name"
+              (click)="selectGroup(g.name)"
+            >
+              <span class="swatch" aria-hidden="true"></span>{{ label(g.name) }}
+            </button>
+          }
+        </nav>
+      } @else {
+        <div class="chip-gap"></div>
+      }
+
       @if (error()) {
         <div class="state">
           <ion-icon class="state-icon" name="alert-circle-outline"></ion-icon>
           <p>{{ error() }}</p>
-          <ion-button fill="outline" (click)="reload()">Retry</ion-button>
+          <ion-button fill="outline" (click)="reload()">Try again</ion-button>
         </div>
       } @else if (loading() && items().length === 0) {
-        <div class="state"><ion-spinner name="crescent"></ion-spinner></div>
+        @for (g of ghosts; track g) {
+          <div class="carton ghost" aria-hidden="true">
+            <div><i></i><i></i></div>
+            <b></b>
+          </div>
+        }
       } @else if (!loading() && items().length === 0) {
         <div class="state">
           <ion-icon class="state-icon" name="cube-outline"></ion-icon>
-          <p>No items found.</p>
+          <strong>No items found</strong>
+          <p>
+            @if (filters.search) {
+              Nothing matches “{{ filters.search }}”{{ selectedGroup() ? ' in ' + label(selectedGroup()) : '' }}. Try
+              part of the name or the item code.
+            } @else {
+              This category has no active items.
+            }
+          </p>
         </div>
       }
 
-      <ion-list>
+      <div role="list">
         @for (item of items(); track item.item_code) {
-          <ion-item button [detail]="false" (click)="open(item)">
-            <ion-thumbnail slot="start">
-              @if (item.image) {
-                <img [src]="imageUrl(item.image)" alt="" (error)="item.image = null" />
-              } @else {
-                <div class="placeholder"><ion-icon name="cube-outline"></ion-icon></div>
-              }
-            </ion-thumbnail>
-            <ion-label>
+          <button
+            class="carton"
+            role="listitem"
+            type="button"
+            [style.--band]="band(item.item_group)"
+            (click)="open(item)"
+            [attr.aria-label]="item.item_name + ', ' + fmt(item.stockQty ?? 0) + ' ' + item.stock_uom + ' on hand'"
+          >
+            <div>
               <h2>{{ item.item_name }}</h2>
-              <p>{{ item.item_code }} · {{ item.item_group }}</p>
-            </ion-label>
-            <ion-badge slot="end" class="pill num" [color]="badgeColor(item.stockQty)">
-              {{ formatQty(item.stockQty) }} {{ item.stock_uom }}
-            </ion-badge>
-          </ion-item>
+              <p class="facts">{{ label(item.item_group) }}</p>
+            </div>
+            <div class="end">
+              <span class="count num" [class.out]="(item.stockQty ?? 0) <= 0">{{ fmt(item.stockQty ?? 0) }}</span>
+              <span class="unit">{{ item.stock_uom }}</span>
+              <app-stock-mark [qty]="item.stockQty ?? 0"></app-stock-mark>
+            </div>
+          </button>
         }
-      </ion-list>
+      </div>
 
       <ion-infinite-scroll [disabled]="done() || loading()" (ionInfinite)="loadMore($event)">
         <ion-infinite-scroll-content></ion-infinite-scroll-content>
@@ -149,29 +161,11 @@ const PAGE_SIZE = 20;
   `,
   styles: [
     `
-      ion-thumbnail {
-        --size: 48px;
-        --border-radius: 8px;
+      .chip-gap {
+        height: 12px;
       }
-      ion-thumbnail img {
-        object-fit: cover;
-      }
-      .placeholder {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--ion-color-light);
-        border-radius: 8px;
-        color: var(--ion-color-medium);
-        font-size: 22px;
-      }
-      ion-label h2 {
-        font-weight: 500;
-      }
-      ion-select {
-        padding: 0 16px;
+      .carton .end {
+        min-width: 64px;
       }
     `,
   ],
@@ -182,25 +176,46 @@ export class ItemsPage implements OnInit {
   private readonly modals = inject(ModalController);
   private readonly toasts = inject(ToastController);
   private readonly nav = inject(NavController);
+  readonly company = inject(CompanyService);
+
+  readonly tabBand = TAB_BANDS.items;
+  readonly ghosts = [1, 2, 3, 4, 5, 6];
 
   readonly items = signal<Item[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly done = signal(false);
   readonly groups = signal<ItemGroup[]>([]);
+  readonly selectedGroup = signal('');
+
+  /** Top-level categories as chips: children of the root or of ERPNext's container folders. */
+  readonly chipGroups = computed(() =>
+    this.groups().filter(
+      (g) =>
+        !CONTAINER.test(g.name) &&
+        (!g.parent_item_group || g.parent_item_group === ROOT_GROUP || CONTAINER.test(g.parent_item_group)),
+    ),
+  );
 
   filters: ItemFilters = { search: '', groups: [] };
-  selectedGroup = '';
   /** Increments on every fresh load so stale responses are ignored. */
   private requestId = 0;
 
+  readonly fmt = formatNumber;
+  readonly label = categoryLabel;
+
   constructor() {
-    addIcons({ alertCircleOutline, barcodeOutline, cubeOutline });
+    addIcons({ alertCircleOutline, barcodeOutline, cubeOutline, searchOutline });
   }
 
   ngOnInit(): void {
     void this.reload();
     void this.loadGroups();
+    this.company.ensure().catch(() => undefined);
+  }
+
+  band(group: string): string {
+    return bandVar(categoryBand(group));
   }
 
   private async loadGroups(): Promise<void> {
@@ -212,9 +227,11 @@ export class ItemsPage implements OnInit {
     }
   }
 
-  onGroupChange(ev: SelectCustomEvent<string>): void {
-    this.selectedGroup = ev.detail.value ?? '';
-    this.filters = { ...this.filters, groups: this.selectedGroup ? this.withSubgroups(this.selectedGroup) : [] };
+  selectGroup(name: string): void {
+    if (name === this.selectedGroup()) return;
+    this.selectedGroup.set(name);
+    this.filters = { ...this.filters, groups: name ? this.withSubgroups(name) : [] };
+    this.items.set([]);
     void this.reload();
   }
 
@@ -248,7 +265,7 @@ export class ItemsPage implements OnInit {
   }
 
   onSearch(ev: SearchbarCustomEvent): void {
-    this.filters = { ...this.filters, search: ev.detail.value ?? '' };
+    this.filters = { ...this.filters, search: (ev.detail.value ?? '').trim() };
     void this.reload();
   }
 
@@ -294,16 +311,6 @@ export class ItemsPage implements OnInit {
     warn();
     const t = await this.toasts.create({ message, duration: 2500 });
     await t.present();
-  }
-
-  imageUrl(path: string): string {
-    return this.erp.fileUrl(path);
-  }
-
-  readonly badgeColor = stockColor;
-
-  formatQty(qty = 0): string {
-    return formatNumber(qty);
   }
 
   private async handleError(e: unknown): Promise<void> {

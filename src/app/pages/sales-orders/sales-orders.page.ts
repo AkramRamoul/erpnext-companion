@@ -6,11 +6,9 @@ import type {
   InfiniteScrollCustomEvent,
   RefresherCustomEvent,
   SearchbarCustomEvent,
-  SegmentCustomEvent,
   ViewWillEnter,
 } from '@ionic/angular';
 import {
-  IonBadge,
   IonButton,
   IonContent,
   IonFab,
@@ -19,22 +17,17 @@ import {
   IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
-  IonItem,
-  IonLabel,
-  IonList,
   IonRefresher,
   IonRefresherContent,
   IonSearchbar,
-  IonSegment,
-  IonSegmentButton,
-  IonSpinner,
-  IonTitle,
   IonToolbar,
   NavController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { add, alertCircleOutline, cartOutline, receiptOutline } from 'ionicons/icons';
+import { add, alertCircleOutline, receiptOutline, searchOutline } from 'ionicons/icons';
 
+import { StateTagComponent } from '../../components/marks';
+import { bandVar, statusBand } from '../../core/bands';
 import { CompanyService } from '../../core/company.service';
 import type { SalesOrder, SalesOrderFilters, SalesOrderStatus } from '../../core/erpnext.service';
 import { ErpnextService, today } from '../../core/erpnext.service';
@@ -42,16 +35,17 @@ import { errorMessage } from '../../core/errors';
 import { formatMoney, formatRelativeDate } from '../../core/format';
 import { OrderDraftService } from '../../core/order-draft.service';
 import { SessionService } from '../../core/session.service';
-import { isOpen, statusColor } from '../../core/status';
+import { isOpen } from '../../core/status';
+import { TAB_BANDS } from '../tabs/tabs.page';
 
 const PAGE_SIZE = 20;
 
-const STATUS_TABS: { label: string; value: SalesOrderStatus | '' }[] = [
+const STATUS_FILTERS: { label: string; value: SalesOrderStatus | '' }[] = [
   { label: 'All', value: '' },
-  { label: 'To Deliver & Bill', value: 'To Deliver and Bill' },
-  { label: 'To Deliver', value: 'To Deliver' },
-  { label: 'To Bill', value: 'To Bill' },
-  { label: 'Draft', value: 'Draft' },
+  { label: 'Deliver & bill', value: 'To Deliver and Bill' },
+  { label: 'To deliver', value: 'To Deliver' },
+  { label: 'To bill', value: 'To Bill' },
+  { label: 'Drafts', value: 'Draft' },
   { label: 'Completed', value: 'Completed' },
   { label: 'Cancelled', value: 'Cancelled' },
 ];
@@ -62,46 +56,22 @@ const STATUS_TABS: { label: string; value: SalesOrderStatus | '' }[] = [
   imports: [
     IonHeader,
     IonToolbar,
-    IonTitle,
     IonSearchbar,
-    IonSegment,
-    IonSegmentButton,
     IonContent,
     IonRefresher,
     IonRefresherContent,
-    IonList,
-    IonItem,
-    IonLabel,
-    IonBadge,
     IonButton,
     IonIcon,
     IonFab,
     IonFabButton,
-    IonSpinner,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
+    StateTagComponent,
   ],
+  host: { '[style.--tab-band]': 'tabBand' },
   template: `
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Sales Orders</ion-title>
-      </ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar
-          placeholder="Customer or order number"
-          [debounce]="400"
-          (ionInput)="onSearch($event)"
-        ></ion-searchbar>
-      </ion-toolbar>
-      <ion-toolbar>
-        <ion-segment scrollable [value]="status" (ionChange)="onStatusChange($event)">
-          @for (t of statusTabs; track t.value) {
-            <ion-segment-button [value]="t.value">
-              <ion-label>{{ t.label }}</ion-label>
-            </ion-segment-button>
-          }
-        </ion-segment>
-      </ion-toolbar>
+    <ion-header class="carton-bar slim">
+      <ion-toolbar></ion-toolbar>
     </ion-header>
 
     <ion-content>
@@ -109,15 +79,51 @@ const STATUS_TABS: { label: string; value: SalesOrderStatus | '' }[] = [
         <ion-refresher-content></ion-refresher-content>
       </ion-refresher>
 
+      <header class="page-title">
+        <h1>Orders</h1>
+        <p>Sales orders · newest first</p>
+      </header>
+
+      <div class="ruled-field" role="search">
+        <ion-searchbar
+          placeholder="Patient or order number"
+          [debounce]="400"
+          [searchIcon]="'search-outline'"
+          (ionInput)="onSearch($event)"
+          aria-label="Search orders by patient or order number"
+        ></ion-searchbar>
+      </div>
+
+      <nav class="chip-row" aria-label="Filter by status">
+        @for (f of filtersList; track f.value) {
+          <button
+            class="chip"
+            type="button"
+            [attr.aria-pressed]="status === f.value"
+            [style.--band]="f.value ? band(f.value) : null"
+            (click)="setStatus(f.value)"
+          >
+            @if (f.value) {
+              <span class="swatch" aria-hidden="true"></span>
+            }
+            {{ f.label }}
+          </button>
+        }
+      </nav>
+
       @if (draft.lineCount()) {
-        <button class="resume" (click)="newOrder()">
-          <ion-icon name="cart-outline"></ion-icon>
-          <span>
-            <strong>Order in progress</strong>
-            {{ draft.draft().customer?.customer_name ?? 'No customer yet' }} · {{ draft.lineCount() }}
-            {{ draft.lineCount() === 1 ? 'line' : 'lines' }}
-          </span>
-          <span class="go">Resume</span>
+        <button class="carton resume" type="button" (click)="newOrder()">
+          <div>
+            <h2>Order in progress</h2>
+            <p class="facts">
+              {{ draft.draft().customer?.customer_name ?? 'No patient chosen yet' }} · {{ draft.lineCount() }}
+              {{ draft.lineCount() === 1 ? 'line' : 'lines' }}
+            </p>
+          </div>
+          <div class="end">
+            <span class="count num">{{ money(draft.total()) }}</span>
+            <span class="unit">Resume</span>
+          </div>
         </button>
       }
 
@@ -125,34 +131,47 @@ const STATUS_TABS: { label: string; value: SalesOrderStatus | '' }[] = [
         <div class="state">
           <ion-icon class="state-icon" name="alert-circle-outline"></ion-icon>
           <p>{{ error() }}</p>
-          <ion-button fill="outline" (click)="reload()">Retry</ion-button>
+          <ion-button fill="outline" (click)="reload()">Try again</ion-button>
         </div>
       } @else if (loading() && orders().length === 0) {
-        <div class="state"><ion-spinner name="crescent"></ion-spinner></div>
+        @for (g of ghosts; track g) {
+          <div class="carton ghost" aria-hidden="true">
+            <div><i></i><i></i></div>
+            <b></b>
+          </div>
+        }
       } @else if (!loading() && orders().length === 0) {
         <div class="state">
           <ion-icon class="state-icon" name="receipt-outline"></ion-icon>
-          <p>No sales orders found.</p>
+          <strong>No orders here</strong>
+          <p>{{ search ? 'Nothing matches “' + search + '”.' : 'No orders with this status.' }}</p>
         </div>
       }
 
-      <ion-list>
+      <div role="list" class="list">
         @for (so of orders(); track so.name) {
-          <ion-item button [detail]="false" (click)="open(so)">
-            <ion-label>
+          <button
+            class="carton"
+            role="listitem"
+            type="button"
+            [class.inactive]="so.status === 'Cancelled' || so.status === 'Closed'"
+            [style.--band]="band(so.status)"
+            (click)="open(so)"
+          >
+            <div>
               <h2>{{ so.customer_name || so.customer }}</h2>
-              <p>{{ so.name }} · {{ relDate(so.transaction_date) }}</p>
-              @if (so.delivery_date && isOpen(so.status)) {
-                <p [class.late]="so.delivery_date < todayIso">Deliver by {{ relDate(so.delivery_date) }}</p>
+              <p class="facts num">{{ so.name }} · {{ relDate(so.transaction_date) }}</p>
+              @if (so.delivery_date && isOpen(so.status) && so.delivery_date < todayIso) {
+                <p class="facts late">Due {{ relDate(so.delivery_date) }}</p>
               }
-            </ion-label>
-            <div slot="end" class="end">
-              <span class="total num">{{ formatMoney(so.grand_total, so.currency) }}</span>
-              <ion-badge class="pill" [color]="statusColor(so.status)">{{ so.status }}</ion-badge>
             </div>
-          </ion-item>
+            <div class="end">
+              <span class="amount num">{{ formatMoney(so.grand_total, so.currency) }}</span>
+              <app-state-tag [status]="so.status"></app-state-tag>
+            </div>
+          </button>
         }
-      </ion-list>
+      </div>
 
       <ion-infinite-scroll [disabled]="done() || loading()" (ionInfinite)="loadMore($event)">
         <ion-infinite-scroll-content></ion-infinite-scroll-content>
@@ -167,57 +186,24 @@ const STATUS_TABS: { label: string; value: SalesOrderStatus | '' }[] = [
   `,
   styles: [
     `
-      ion-label h2 {
-        font-weight: 500;
-      }
-      .end {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 6px;
-      }
-      .total {
-        color: var(--ion-text-color);
-        font-weight: 600;
-        font-size: 15px;
+      .amount {
+        font-size: 1rem;
+        font-weight: 900;
+        letter-spacing: -0.01em;
       }
       .late {
-        color: var(--ion-color-danger) !important;
+        color: var(--out);
+        font-weight: 700;
       }
       .resume {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        width: calc(100% - 24px);
-        margin: 12px;
-        padding: 12px 14px;
-        border: 0;
-        border-radius: 12px;
-        background: var(--ion-color-primary);
-        color: var(--ion-color-primary-contrast);
-        text-align: left;
-        font-size: 13px;
+        --band: var(--ink);
+        border: 1.5px dashed var(--rule-ink);
       }
-      .resume ion-icon {
-        font-size: 24px;
-        flex: none;
+      .resume .count {
+        font-size: 1.125rem;
       }
-      .resume span {
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-        min-width: 0;
-      }
-      .resume strong {
-        font-size: 15px;
-      }
-      .resume .go {
-        flex: none;
-        font-weight: 700;
-        font-size: 14px;
-      }
-      ion-list {
-        padding-bottom: 72px;
+      .list {
+        padding-bottom: 88px;
       }
     `,
   ],
@@ -231,7 +217,9 @@ export class SalesOrdersPage implements OnInit, ViewWillEnter {
   private readonly company = inject(CompanyService);
   readonly draft = inject(OrderDraftService);
 
-  readonly statusTabs = STATUS_TABS;
+  readonly tabBand = TAB_BANDS['sales-orders'];
+  readonly filtersList = STATUS_FILTERS;
+  readonly ghosts = [1, 2, 3, 4, 5];
   readonly orders = signal<SalesOrder[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -239,22 +227,25 @@ export class SalesOrdersPage implements OnInit, ViewWillEnter {
 
   readonly formatMoney = formatMoney;
   readonly relDate = formatRelativeDate;
-  readonly statusColor = statusColor;
   readonly isOpen = isOpen;
   readonly todayIso = today();
 
   status: SalesOrderStatus | '' = '';
-  private search = '';
+  search = '';
   /** Increments on every fresh load so stale responses are ignored. */
   private requestId = 0;
   private entered = false;
 
+  constructor() {
+    addIcons({ add, alertCircleOutline, receiptOutline, searchOutline });
+  }
+
   ngOnInit(): void {
-    // Home tiles link here with ?status=...
+    // Today's tiles link here with ?status=...
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((q) => {
       const s = (q.get('status') ?? '') as SalesOrderStatus | '';
       if (this.entered && s === this.status) return;
-      this.status = STATUS_TABS.some((t) => t.value === s) ? s : '';
+      this.status = STATUS_FILTERS.some((t) => t.value === s) ? s : '';
       this.orders.set([]);
       void this.reload();
     });
@@ -264,6 +255,14 @@ export class SalesOrdersPage implements OnInit, ViewWillEnter {
     // Coming back (e.g. after saving or cancelling an order): refresh quietly.
     if (this.entered) void this.reload();
     this.entered = true;
+  }
+
+  band(status: SalesOrderStatus): string {
+    return bandVar(statusBand(status).band);
+  }
+
+  money(v: number): string {
+    return formatMoney(v, this.company.currency());
   }
 
   async reload(): Promise<void> {
@@ -283,14 +282,15 @@ export class SalesOrdersPage implements OnInit, ViewWillEnter {
     }
   }
 
-  onStatusChange(ev: SegmentCustomEvent): void {
-    this.status = (ev.detail.value ?? '') as SalesOrderStatus | '';
+  setStatus(value: SalesOrderStatus | ''): void {
+    if (value === this.status) return;
+    this.status = value;
     this.orders.set([]);
     void this.reload();
   }
 
   onSearch(ev: SearchbarCustomEvent): void {
-    this.search = ev.detail.value ?? '';
+    this.search = (ev.detail.value ?? '').trim();
     void this.reload();
   }
 
@@ -333,9 +333,5 @@ export class SalesOrdersPage implements OnInit, ViewWillEnter {
   private async handleError(e: unknown): Promise<void> {
     if (await this.session.handleAuthError(e)) return;
     this.error.set(errorMessage(e, 'sales orders'));
-  }
-
-  constructor() {
-    addIcons({ add, alertCircleOutline, cartOutline, receiptOutline });
   }
 }

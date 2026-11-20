@@ -4,29 +4,25 @@ import { ActivatedRoute } from '@angular/router';
 import type { RefresherCustomEvent } from '@ionic/angular';
 import {
   IonBackButton,
-  IonBadge,
   IonButton,
   IonButtons,
   IonContent,
   IonFooter,
   IonHeader,
   IonIcon,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonListHeader,
-  IonNote,
   IonRefresher,
   IonRefresherContent,
-  IonSpinner,
+  IonSkeletonText,
   IonTitle,
   IonToolbar,
   NavController,
   ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircleOutline, cartOutline, cubeOutline, storefrontOutline } from 'ionicons/icons';
+import { alertCircleOutline, cartOutline } from 'ionicons/icons';
 
+import { StockMarkComponent } from '../../components/marks';
+import { bandVar, categoryBand, categoryLabel } from '../../core/bands';
 import type { ItemDetail, ItemPrice, WarehouseStock } from '../../core/erpnext.service';
 import { ErpnextService } from '../../core/erpnext.service';
 import { errorMessage } from '../../core/errors';
@@ -34,7 +30,6 @@ import { formatMoney, formatNumber } from '../../core/format';
 import { success } from '../../core/haptics';
 import { OrderDraftService } from '../../core/order-draft.service';
 import { SessionService } from '../../core/session.service';
-import { stockColor } from '../../core/status';
 
 @Component({
   selector: 'app-item-detail',
@@ -50,22 +45,18 @@ import { stockColor } from '../../core/status';
     IonFooter,
     IonRefresher,
     IonRefresherContent,
-    IonList,
-    IonListHeader,
-    IonItem,
-    IonLabel,
-    IonNote,
-    IonBadge,
     IonIcon,
-    IonSpinner,
+    IonSkeletonText,
+    StockMarkComponent,
   ],
+  host: { '[style.--tab-band]': 'band()' },
   template: `
-    <ion-header>
-      <ion-toolbar color="primary">
+    <ion-header class="carton-bar">
+      <ion-toolbar>
         <ion-buttons slot="start">
-          <ion-back-button defaultHref="/tabs/items"></ion-back-button>
+          <ion-back-button defaultHref="/tabs/items" text=""></ion-back-button>
         </ion-buttons>
-        <ion-title>{{ item()?.item_name ?? code }}</ion-title>
+        <ion-title>Item</ion-title>
       </ion-toolbar>
     </ion-header>
 
@@ -78,224 +69,213 @@ import { stockColor } from '../../core/status';
         <div class="state">
           <ion-icon class="state-icon" name="alert-circle-outline"></ion-icon>
           <p>{{ error() }}</p>
-          <ion-button fill="outline" (click)="load()">Retry</ion-button>
+          <ion-button fill="outline" (click)="load()">Try again</ion-button>
         </div>
       } @else if (!item()) {
-        <div class="state"><ion-spinner name="crescent"></ion-spinner></div>
+        <article class="face" aria-busy="true">
+          <div class="face-band">&nbsp;</div>
+          <div class="face-body">
+            <ion-skeleton-text animated style="width: 80%; height: 24px"></ion-skeleton-text>
+            <ion-skeleton-text animated style="width: 40%; height: 14px"></ion-skeleton-text>
+            <ion-skeleton-text animated style="width: 30%; height: 56px; margin-top: 18px"></ion-skeleton-text>
+          </div>
+        </article>
       } @else {
         @let it = item()!;
-        <div class="hero">
-          @if (it.image && !imageFailed()) {
-            <img [src]="imageUrl(it.image)" alt="" (error)="imageFailed.set(true)" />
-          } @else {
-            <div class="placeholder"><ion-icon name="cube-outline"></ion-icon></div>
-          }
-          <h1>{{ it.item_name }}</h1>
-          <p>{{ it.item_code }}</p>
-          @if (it.disabled) {
-            <ion-badge class="pill" color="medium">Disabled</ion-badge>
-          }
-        </div>
-
-        <div class="facts">
-          <div>
-            <span>In stock</span>
-            <strong class="num">
-              <ion-badge class="pill" [color]="stockColor(it.stockQty)"
-                >{{ fmt(it.stockQty ?? 0) }} {{ it.stock_uom }}</ion-badge
-              >
-            </strong>
+        <article class="face" [class.inactive]="it.disabled" [style.--band]="band()">
+          <div class="face-band">
+            <span>{{ label(it.item_group) }}</span>
+            <span>{{ it.disabled ? 'Disabled' : it.is_stock_item ? 'Stock item' : 'Service' }}</span>
           </div>
-          <div>
-            <span>Selling price</span>
-            <strong class="num">
-              @if (price(); as p) {
-                {{ formatMoney(p.price_list_rate, p.currency) }}
-              } @else if (priceError()) {
-                Unavailable
-              } @else if (priceLoaded()) {
-                Not set
-              } @else {
-                …
+          <div class="face-body">
+            <div class="head">
+              <div>
+                <h1>{{ it.item_name }}</h1>
+                <p class="sub">
+                  {{ it.item_code !== it.item_name ? it.item_code + ' · ' : '' }}Sold per {{ it.stock_uom }}
+                </p>
+              </div>
+              @if (it.image && !imageFailed()) {
+                <img [src]="imageUrl(it.image)" alt="" (error)="imageFailed.set(true)" />
               }
-            </strong>
+            </div>
+            @if (it.is_stock_item) {
+              <div class="face-count">
+                <span class="count num" [class.out]="(it.stockQty ?? 0) <= 0">{{ fmt(it.stockQty ?? 0) }}</span>
+                <span class="unit">{{ it.stock_uom }} on hand</span>
+                <app-stock-mark [qty]="it.stockQty ?? 0" [showOk]="true"></app-stock-mark>
+              </div>
+            }
+            <p class="price num">
+              @if (price(); as p) {
+                <strong>{{ formatMoney(p.price_list_rate, p.currency) }}</strong>
+                <span>per {{ p.uom || it.stock_uom }} · {{ p.price_list }}</span>
+              } @else if (priceError()) {
+                <span>Selling price unavailable to this user</span>
+              } @else if (priceLoaded()) {
+                <span>No selling price set</span>
+              } @else {
+                <span>Loading price…</span>
+              }
+            </p>
           </div>
-          <div>
-            <span>Valuation</span>
-            <strong class="num">{{ fmt(it.valuation_rate) }}</strong>
-          </div>
-        </div>
+        </article>
 
         @if (it.is_stock_item) {
-          <ion-list inset>
-            <ion-list-header><ion-label>Stock by warehouse</ion-label></ion-list-header>
+          <section class="panel" aria-labelledby="where">
+            <h2 id="where">Where it is</h2>
             @if (warehouses() === null) {
-              <ion-item lines="none"><ion-spinner name="dots"></ion-spinner></ion-item>
+              <div class="line"><ion-skeleton-text animated style="width: 60%"></ion-skeleton-text></div>
             } @else {
               @for (w of warehouses()!; track w.warehouse) {
-                <ion-item>
-                  <ion-icon slot="start" name="storefront-outline" color="medium"></ion-icon>
-                  <ion-label class="ion-text-wrap">
-                    <h3>{{ w.warehouse }}</h3>
+                <div class="line wh">
+                  <div class="wh-name">
+                    <span>{{ whName(w.warehouse) }}</span>
                     @if (w.reserved_qty || w.projected_qty !== w.actual_qty) {
-                      <p class="num">{{ fmt(w.reserved_qty) }} reserved · {{ fmt(w.projected_qty) }} projected</p>
+                      <small class="num"
+                        >{{ fmt(w.reserved_qty) }} reserved · {{ fmt(w.projected_qty) }} projected</small
+                      >
                     }
-                    <div class="bar"><span [style.width.%]="share(w)"></span></div>
-                  </ion-label>
-                  <ion-note slot="end" class="num qty" [class.neg]="w.actual_qty < 0">{{ fmt(w.actual_qty) }}</ion-note>
-                </ion-item>
+                    <div class="qty-bar" aria-hidden="true">
+                      <span [style.width.%]="share(w)"></span>
+                    </div>
+                  </div>
+                  <span class="num wh-qty" [class.neg]="w.actual_qty < 0">{{ fmt(w.actual_qty) }}</span>
+                </div>
               } @empty {
-                <ion-item lines="none"><ion-label color="medium">No stock in any warehouse.</ion-label></ion-item>
+                <div class="line"><span>Not in any warehouse right now.</span><span></span></div>
               }
             }
-          </ion-list>
+          </section>
         }
 
-        <ion-list inset>
-          <ion-list-header><ion-label>Details</ion-label></ion-list-header>
-          <ion-item>
-            <ion-label>Category</ion-label>
-            <ion-note slot="end">{{ it.item_group }}</ion-note>
-          </ion-item>
-          <ion-item>
-            <ion-label>Unit</ion-label>
-            <ion-note slot="end">{{ it.stock_uom }}</ion-note>
-          </ion-item>
+        <section class="panel" aria-labelledby="details">
+          <h2 id="details">Details</h2>
+          <div class="line">
+            <span>Category</span><span>{{ it.item_group }}</span>
+          </div>
+          <div class="line">
+            <span>Unit</span><span>{{ it.stock_uom }}</span>
+          </div>
           @if (it.brand) {
-            <ion-item>
-              <ion-label>Brand</ion-label>
-              <ion-note slot="end">{{ it.brand }}</ion-note>
-            </ion-item>
+            <div class="line">
+              <span>Brand</span><span>{{ it.brand }}</span>
+            </div>
           }
-          <ion-item lines="none">
-            <ion-label>Stock item</ion-label>
-            <ion-note slot="end">{{ it.is_stock_item ? 'Yes' : 'No' }}</ion-note>
-          </ion-item>
-        </ion-list>
+          <div class="line">
+            <span>Valuation rate</span><span class="num">{{ fmt(it.valuation_rate) }}</span>
+          </div>
+        </section>
 
         @if (hasDescription(it)) {
-          <ion-list inset>
-            <ion-list-header><ion-label>Description</ion-label></ion-list-header>
-            <ion-item lines="none">
-              <ion-label class="ion-text-wrap description" [innerHTML]="it.description"></ion-label>
-            </ion-item>
-          </ion-list>
+          <section class="panel" aria-labelledby="desc">
+            <h2 id="desc">Description</h2>
+            <div class="description" [innerHTML]="it.description"></div>
+          </section>
         }
       }
     </ion-content>
 
     @if (item(); as it) {
       @if (!it.disabled) {
-        <ion-footer>
-          <ion-toolbar>
-            <div class="footer">
-              @if (inOrder() > 0) {
-                <span class="num in-order">{{ fmt(inOrder()) }} on current order</span>
-              }
-              <ion-button expand="block" class="grow" (click)="addToOrder()">
-                <ion-icon slot="start" name="cart-outline"></ion-icon>
-                {{ inOrder() > 0 ? 'Add another' : 'Add to order' }}
-              </ion-button>
-            </div>
-          </ion-toolbar>
+        <ion-footer class="ion-no-border">
+          <div class="footer">
+            @if (inOrder() > 0) {
+              <span class="num in-order">{{ fmt(inOrder()) }} on the order in progress</span>
+            }
+            <ion-button expand="block" class="grow" (click)="addToOrder()">
+              <ion-icon slot="start" name="cart-outline"></ion-icon>
+              {{ inOrder() > 0 ? 'Add one more' : 'Add to order' }}
+            </ion-button>
+          </div>
         </ion-footer>
       }
     }
   `,
   styles: [
     `
-      .hero {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 24px 16px 8px;
-        text-align: center;
+      .face {
+        margin-top: 8px;
       }
-      .hero img,
-      .hero .placeholder {
-        width: 140px;
-        height: 140px;
-        border-radius: 20px;
+      .head {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+      .head img {
+        width: 72px;
+        height: 72px;
+        flex: none;
+        border-radius: 3px;
         object-fit: cover;
+        border: 1px solid var(--rule);
       }
-      .hero .placeholder {
+      .price {
         display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 10px;
+        margin: 16px 0 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+        font-size: 0.8125rem;
+        color: var(--ink-3);
+      }
+      .price strong {
+        font-size: 1.25rem;
+        font-weight: 900;
+        color: var(--ink);
+      }
+      .wh {
         align-items: center;
-        justify-content: center;
-        background: var(--ion-color-light);
-        color: var(--ion-color-medium);
-        font-size: 56px;
       }
-      .hero h1 {
-        margin: 16px 0 4px;
-        font-size: 22px;
-        font-weight: 700;
-      }
-      .hero p {
-        margin: 0 0 8px;
-        color: var(--ion-color-medium);
-      }
-      .facts {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        margin: 8px 16px;
-        padding: 14px;
-        border-radius: 14px;
-        background: var(--ion-color-light);
-      }
-      .facts div {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
+      .wh-name {
+        flex: 1;
         min-width: 0;
+        font-size: 0.9375rem;
       }
-      .facts span {
-        font-size: 12px;
-        color: var(--ion-color-medium);
-      }
-      .facts strong {
-        font-size: 15px;
-        overflow-wrap: anywhere;
-      }
-      h3 {
-        font-weight: 500;
-        font-size: 15px;
-      }
-      .bar {
-        height: 4px;
-        border-radius: 2px;
-        background: var(--ion-background-color-step-150, #eee);
-        margin-top: 6px;
-        overflow: hidden;
-      }
-      .bar span {
-        display: block;
-        height: 100%;
-        background: var(--ion-color-primary);
-        border-radius: 2px;
-      }
-      .qty {
-        color: var(--ion-text-color);
+      .wh-name > span {
         font-weight: 700;
-        font-size: 16px;
+        color: var(--ink);
       }
-      .qty.neg {
-        color: var(--ion-color-danger);
+      .wh-name small {
+        display: block;
+        margin-top: 2px;
+        font-size: 0.75rem;
+        color: var(--ink-3);
+      }
+      .wh-qty {
+        font-size: 1.375rem;
+        font-weight: 900 !important;
+      }
+      .wh-qty.neg {
+        color: var(--out);
+      }
+      .panel .qty-bar {
+        --band: var(--tab-band);
       }
       .description {
-        font-size: 15px;
+        padding: 8px 0 16px;
+        font-size: 0.9375rem;
         line-height: 1.5;
+        color: var(--ink-2);
+      }
+      .face.inactive {
+        filter: grayscale(1);
       }
       .footer {
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 4px 12px;
+        padding: 10px 16px calc(10px + var(--ion-safe-area-bottom, 0px));
+        border-top: 1.5px solid var(--rule);
+        background: var(--board);
       }
       .in-order {
-        font-size: 13px;
-        color: var(--ion-color-medium);
+        font-size: 0.8125rem;
+        color: var(--ink-3);
+        max-width: 40%;
       }
       .grow {
         flex: 1;
@@ -320,15 +300,17 @@ export class ItemDetailPage implements OnInit {
   readonly imageFailed = signal(false);
   readonly warehouses = signal<WarehouseStock[] | null>(null);
 
+  readonly band = computed(() => bandVar(categoryBand(this.item()?.item_group)));
   readonly inOrder = computed(() => this.draft.draft().lines.find((l) => l.item_code === this.code)?.qty ?? 0);
-  private readonly maxQty = computed(() => Math.max(1, ...(this.warehouses() ?? []).map((w) => w.actual_qty)));
+  /** Bars share one scale: each warehouse's part of everything on hand. */
+  private readonly total = computed(() => (this.warehouses() ?? []).reduce((s, w) => s + Math.max(0, w.actual_qty), 0));
 
   readonly formatMoney = formatMoney;
   readonly fmt = formatNumber;
-  readonly stockColor = stockColor;
+  readonly label = categoryLabel;
 
   constructor() {
-    addIcons({ alertCircleOutline, cartOutline, cubeOutline, storefrontOutline });
+    addIcons({ alertCircleOutline, cartOutline });
   }
 
   ngOnInit(): void {
@@ -357,6 +339,12 @@ export class ItemDetailPage implements OnInit {
     return this.erp.fileUrl(path);
   }
 
+  /** "PHARMACIE CENTRAL - DC" -> "Pharmacie central" (the suffix is the company). */
+  whName(w: string): string {
+    const name = w.replace(/\s+-\s+[A-Z]{2,5}$/, '');
+    return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+  }
+
   /** ERPNext often stores an empty <div> or just the item name as the description. */
   hasDescription(it: ItemDetail): boolean {
     const text = (it.description ?? '')
@@ -367,7 +355,8 @@ export class ItemDetailPage implements OnInit {
   }
 
   share(w: WarehouseStock): number {
-    return Math.max(0, (w.actual_qty / this.maxQty()) * 100);
+    const t = this.total();
+    return t > 0 ? Math.max(0, (w.actual_qty / t) * 100) : 0;
   }
 
   async addToOrder(): Promise<void> {
@@ -383,8 +372,9 @@ export class ItemDetailPage implements OnInit {
       stockQty: it.stockQty,
     });
     const t = await this.toasts.create({
-      message: `Added to order (${formatNumber(this.inOrder())})`,
+      message: `Added. ${formatNumber(this.inOrder())} on the order.`,
       duration: 2500,
+      position: 'bottom',
       buttons: [{ text: 'View order', handler: () => void this.nav.navigateForward('/tabs/sales-orders/new') }],
     });
     await t.present();

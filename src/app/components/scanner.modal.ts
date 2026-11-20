@@ -52,7 +52,7 @@ type BarcodeDetectorCtor = new (opts?: { formats?: string[] }) => BarcodeDetecto
     IonSpinner,
   ],
   template: `
-    <ion-header>
+    <ion-header class="carton-bar">
       <ion-toolbar>
         <ion-title>Scan item</ion-title>
         <ion-buttons slot="end">

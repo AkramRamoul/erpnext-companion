@@ -2,7 +2,6 @@ import type { OnInit } from '@angular/core';
 import { Component, inject, signal } from '@angular/core';
 import type { InfiniteScrollCustomEvent, SearchbarCustomEvent } from '@ionic/angular';
 import {
-  IonBadge,
   IonButton,
   IonButtons,
   IonContent,
@@ -11,29 +10,24 @@ import {
   IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonNote,
   IonSearchbar,
-  IonSpinner,
-  IonThumbnail,
   IonTitle,
   IonToolbar,
   ModalController,
   ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addCircle, barcodeOutline, checkmarkCircle, cubeOutline } from 'ionicons/icons';
+import { add, barcodeOutline, checkmark, searchOutline } from 'ionicons/icons';
 
+import { bandVar, categoryBand } from '../core/bands';
 import type { Item, ItemPrice } from '../core/erpnext.service';
 import { ErpnextService } from '../core/erpnext.service';
 import { errorMessage } from '../core/errors';
 import { formatMoney, formatNumber } from '../core/format';
 import { tap, warn } from '../core/haptics';
 import { OrderDraftService } from '../core/order-draft.service';
-import { stockColor } from '../core/status';
 
+import { StockMarkComponent } from './marks';
 import { ScannerComponent } from './scanner.modal';
 
 const PAGE = 25;
@@ -52,128 +46,145 @@ const PAGE = 25;
     IonContent,
     IonFooter,
     IonSearchbar,
-    IonList,
-    IonItem,
-    IonLabel,
-    IonNote,
-    IonBadge,
-    IonThumbnail,
-    IonSpinner,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
+    StockMarkComponent,
   ],
+  host: { style: '--tab-band: var(--band-orange)' },
   template: `
-    <ion-header>
+    <ion-header class="carton-bar">
       <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-button (click)="scan()" aria-label="Scan barcode">
-            <ion-icon slot="icon-only" name="barcode-outline"></ion-icon>
-          </ion-button>
-        </ion-buttons>
         <ion-title>Add items</ion-title>
         <ion-buttons slot="end"><ion-button strong (click)="close()">Done</ion-button></ion-buttons>
-      </ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar placeholder="Search items" [debounce]="350" (ionInput)="onSearch($event)"></ion-searchbar>
       </ion-toolbar>
     </ion-header>
 
     <ion-content>
+      <div class="ruled-field search" role="search">
+        <ion-searchbar
+          placeholder="Search items"
+          [debounce]="350"
+          searchIcon="search-outline"
+          (ionInput)="onSearch($event)"
+          aria-label="Search items"
+        ></ion-searchbar>
+        <button class="field-action" type="button" (click)="scan()" aria-label="Scan a barcode">
+          <ion-icon name="barcode-outline" aria-hidden="true"></ion-icon> Scan
+        </button>
+      </div>
+
       @if (error()) {
         <div class="state">
           <p>{{ error() }}</p>
         </div>
       } @else if (loading() && items().length === 0) {
-        <div class="state"><ion-spinner name="crescent"></ion-spinner></div>
+        @for (g of [1, 2, 3, 4]; track g) {
+          <div class="carton ghost" aria-hidden="true">
+            <div><i></i><i></i></div>
+            <b></b>
+          </div>
+        }
       } @else if (items().length === 0) {
         <div class="state"><p>No items found.</p></div>
       }
 
-      <ion-list>
+      <div role="list">
         @for (item of items(); track item.item_code) {
           @let inOrder = qtyInOrder(item.item_code);
-          <ion-item button [detail]="false" (click)="add(item)">
-            <ion-thumbnail slot="start">
-              @if (item.image) {
-                <img [src]="fileUrl(item.image)" alt="" (error)="item.image = null" />
-              } @else {
-                <div class="ph"><ion-icon name="cube-outline"></ion-icon></div>
-              }
-            </ion-thumbnail>
-            <ion-label>
+          <button
+            class="carton"
+            type="button"
+            role="listitem"
+            [class.picked]="inOrder > 0"
+            [style.--band]="band(item.item_group)"
+            (click)="add(item)"
+            [attr.aria-label]="'Add ' + item.item_name + (inOrder ? ', ' + inOrder + ' on order' : '')"
+          >
+            <div>
               <h2>{{ item.item_name }}</h2>
-              <p class="num">
+              <p class="facts num">
                 @if (prices().get(item.item_code); as p) {
-                  {{ money(p.price_list_rate, p.currency) }}
+                  <strong>{{ money(p.price_list_rate, p.currency) }}</strong>
                 } @else {
                   No price
                 }
-                ·
-                <ion-note [color]="stockColor(item.stockQty)"
-                  >{{ fmt(item.stockQty ?? 0) }} {{ item.stock_uom }}</ion-note
-                >
+                · {{ fmt(item.stockQty ?? 0) }} {{ item.stock_uom }} on hand
               </p>
-            </ion-label>
-            @if (inOrder > 0) {
-              <ion-badge slot="end" class="pill" color="primary">{{ fmt(inOrder) }}</ion-badge>
-            }
-            <ion-icon
-              slot="end"
-              [name]="inOrder > 0 ? 'checkmark-circle' : 'add-circle'"
-              color="primary"
-              class="add"
-            ></ion-icon>
-          </ion-item>
+              <app-stock-mark [qty]="item.stockQty ?? 0"></app-stock-mark>
+            </div>
+            <div class="end">
+              @if (inOrder > 0) {
+                <span class="added num"
+                  ><ion-icon name="checkmark" aria-hidden="true"></ion-icon>{{ fmt(inOrder) }}</span
+                >
+              } @else {
+                <span class="plus" aria-hidden="true"><ion-icon name="add"></ion-icon></span>
+              }
+            </div>
+          </button>
         }
-      </ion-list>
+      </div>
       <ion-infinite-scroll [disabled]="done() || loading()" (ionInfinite)="more($event)">
         <ion-infinite-scroll-content></ion-infinite-scroll-content>
       </ion-infinite-scroll>
     </ion-content>
 
     @if (draft.lineCount() > 0) {
-      <ion-footer>
-        <ion-toolbar>
-          <div class="summary num">
-            <span>{{ draft.lineCount() }} {{ draft.lineCount() === 1 ? 'line' : 'lines' }}</span>
-            <strong>{{ money(draft.total(), currency) }}</strong>
-          </div>
-        </ion-toolbar>
+      <ion-footer class="ion-no-border">
+        <div class="summary">
+          <span class="unit"
+            >{{ draft.lineCount() }} {{ draft.lineCount() === 1 ? 'line' : 'lines' }} on the order</span
+          >
+          <span class="count num">{{ money(draft.total(), currency) }}</span>
+        </div>
       </ion-footer>
     }
   `,
   styles: [
     `
-      ion-thumbnail {
-        --size: 44px;
-        --border-radius: 8px;
+      .search {
+        margin: 12px 16px;
       }
-      ion-thumbnail img {
-        object-fit: cover;
+      .facts strong {
+        color: var(--ink);
+        font-weight: 800;
       }
-      .ph {
-        width: 100%;
-        height: 100%;
-        display: flex;
+      .plus,
+      .added {
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: var(--ion-color-light);
-        border-radius: 8px;
-        color: var(--ion-color-medium);
-        font-size: 20px;
+        gap: 2px;
+        min-width: 48px;
+        height: 48px;
+        border-radius: 3px;
+        font-size: 1.125rem;
+        font-weight: 900;
       }
-      .add {
-        font-size: 26px;
-        margin-inline-start: 8px;
+      .plus {
+        border: 1.5px solid var(--rule-ink);
+        color: var(--ink);
+        font-size: 1.5rem;
       }
-      ion-label h2 {
-        font-weight: 500;
+      .added {
+        padding: 0 8px;
+        background: var(--ink);
+        color: var(--board);
+      }
+      .carton.picked {
+        border-color: var(--rule-ink);
       }
       .summary {
         display: flex;
+        align-items: center;
         justify-content: space-between;
-        padding: 0 16px;
-        font-size: 15px;
+        gap: 12px;
+        padding: 12px 16px calc(12px + var(--ion-safe-area-bottom, 0px));
+        border-top: 2px solid var(--rule-ink);
+        background: var(--board);
+      }
+      .summary .count {
+        font-size: 1.375rem;
       }
     `,
   ],
@@ -193,13 +204,16 @@ export class ItemPickerComponent implements OnInit {
   readonly done = signal(false);
   readonly error = signal<string | null>(null);
 
-  readonly stockColor = stockColor;
   readonly fmt = formatNumber;
   private search = '';
   private req = 0;
 
   constructor() {
-    addIcons({ addCircle, checkmarkCircle, barcodeOutline, cubeOutline });
+    addIcons({ add, barcodeOutline, checkmark, searchOutline });
+  }
+
+  band(group: string): string {
+    return bandVar(categoryBand(group));
   }
 
   ngOnInit(): void {

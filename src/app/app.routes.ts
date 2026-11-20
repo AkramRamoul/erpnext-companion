@@ -3,7 +3,7 @@ import type { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth.guard';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'tabs/home', pathMatch: 'full' },
+  { path: '', redirectTo: 'tabs/items', pathMatch: 'full' },
   {
     path: 'login',
     canActivate: [guestGuard],
@@ -52,8 +52,8 @@ export const routes: Routes = [
         path: 'customers/:name',
         loadComponent: () => import('./pages/customer-detail/customer-detail.page').then((m) => m.CustomerDetailPage),
       },
-      { path: '', redirectTo: 'home', pathMatch: 'full' },
+      { path: '', redirectTo: 'items', pathMatch: 'full' },
     ],
   },
-  { path: '**', redirectTo: 'tabs/home' },
+  { path: '**', redirectTo: 'tabs/items' },
 ];
