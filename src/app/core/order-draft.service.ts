@@ -18,6 +18,7 @@ export interface OrderDraft {
   customer: { name: string; customer_name: string } | null;
   deliveryDate: string;
   lines: DraftLine[];
+  warehouse: string | null;
 }
 
 const KEY = 'order_draft';
@@ -25,7 +26,7 @@ const KEY = 'order_draft';
 function empty(): OrderDraft {
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  return { customer: null, deliveryDate: isoDate(d), lines: [] };
+  return { customer: null, deliveryDate: isoDate(d), lines: [], warehouse: null };
 }
 
 /**
@@ -45,7 +46,7 @@ export class OrderDraftService {
     const { value } = await Preferences.get({ key: KEY });
     if (!value) return;
     try {
-      const d = JSON.parse(value) as OrderDraft;
+      const d = { ...empty(), ...JSON.parse(value) } as OrderDraft;
       // A delivery date that has passed would be rejected by ERPNext.
       if (d.deliveryDate < today()) d.deliveryDate = empty().deliveryDate;
       this.draft.set(d);
@@ -62,6 +63,9 @@ export class OrderDraftService {
     this.update((d) => ({ ...d, deliveryDate: date }));
   }
 
+  setWarehouse(warehouse: string | null): void {
+    this.update((d) => ({ ...d, warehouse }));
+  }
   /** Adds the item, or bumps its quantity if it's already on the order. */
   addLine(line: Omit<DraftLine, 'qty'>, qty = 1): void {
     this.update((d) => {

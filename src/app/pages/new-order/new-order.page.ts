@@ -29,7 +29,7 @@ import { ItemPickerComponent } from '../../components/item-picker.modal';
 import { CompanyService } from '../../core/company.service';
 import type { Customer } from '../../core/erpnext.service';
 import { ErpnextService, today } from '../../core/erpnext.service';
-import { actionError } from '../../core/errors';
+import { actionError, errorMessage } from '../../core/errors';
 import { formatMoney, formatNumber } from '../../core/format';
 import { success, tap, warn } from '../../core/haptics';
 import type { DraftLine } from '../../core/order-draft.service';
@@ -108,6 +108,10 @@ import { TAB_BANDS } from '../tabs/tabs.page';
             <span>{{ company.current()?.name }}</span>
           </button>
         }
+        <button class="line" type="button" (click)="pickWarehouse()">
+          <span>Warehouse (stock items only)</span>
+          <span>{{ d().warehouse ?? 'None' }}</span>
+        </button>
       </section>
 
       <section class="panel" aria-labelledby="items-h">
@@ -371,11 +375,36 @@ export class NewOrderPage implements OnInit {
     const sheet = await this.sheets.create({
       header: 'Company',
       buttons: [
-        ...this.company.companies().map((c) => ({ text: c.name, handler: () => void this.company.select(c.name) })),
-        { text: 'Cancel', role: 'cancel' },
+        ...this.company.companies().map((c) => ({
+          text: c.name,
+          handler: () => {
+            if (c.name !== this.company.current()?.name) this.draft.setWarehouse(null);
+            void this.company.select(c.name);
+          },
+        })),
       ],
     });
     await sheet.present();
+  }
+  async pickWarehouse(): Promise<void> {
+    const company = this.company.current();
+    if (!company) return;
+    try {
+      const warehouses = await this.erp.getWarehouses(company.name);
+      const sheet = await this.sheets.create({
+        header: 'Warehouse',
+        buttons: [
+          { text: 'None (services only)', handler: () => this.draft.setWarehouse(null) },
+          ...warehouses.map((w) => ({ text: w.warehouse_name, handler: () => this.draft.setWarehouse(w.name) })),
+          { text: 'Cancel', role: 'cancel' },
+        ],
+      });
+      await sheet.present();
+    } catch (e) {
+      if (await this.session.handleAuthError(e)) return;
+      const t = await this.toasts.create({ message: errorMessage(e, 'warehouses'), duration: 2500, color: 'danger' });
+      await t.present();
+    }
   }
 
   setDate(value: string | null | undefined): void {
@@ -450,6 +479,7 @@ export class NewOrderPage implements OnInit {
         delivery_date: d.deliveryDate,
         items: d.lines.map((l) => ({ item_code: l.item_code, qty: l.qty, rate: l.rate })),
         submit,
+        warehouse: d.warehouse,
       });
       success();
       this.draft.clear();

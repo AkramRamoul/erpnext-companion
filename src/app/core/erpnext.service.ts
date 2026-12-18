@@ -120,6 +120,7 @@ export interface NewSalesOrder {
   delivery_date: string;
   items: { item_code: string; qty: number; rate: number }[];
   submit: boolean;
+  warehouse: string | null;
 }
 
 export interface Customer {
@@ -141,6 +142,12 @@ export interface CustomerStats {
 export interface Company {
   name: string;
   default_currency: string;
+}
+export interface Warehouse {
+  /** Full ID, usually with the company suffix. Send this one to ERPNext. */
+  name: string;
+  /** Short label for the picker. */
+  warehouse_name: string;
 }
 
 export interface UserProfile {
@@ -278,6 +285,19 @@ export class ErpnextService {
 
   async getCompanies(): Promise<Company[]> {
     return this.list<Company>('Company', { fields: ['name', 'default_currency'], orderBy: 'name asc', limit: 0 });
+  }
+
+  async getWarehouses(company: string): Promise<Warehouse[]> {
+    return this.list<Warehouse>('Warehouse', {
+      fields: ['name', 'warehouse_name'],
+      filters: [
+        ['company', '=', company],
+        ['is_group', '=', 0],
+        ['disabled', '=', 0],
+      ],
+      orderBy: 'name asc',
+      limit: 0,
+    });
   }
 
   // ---------------------------------------------------------------- items
@@ -429,8 +449,9 @@ export class ErpnextService {
       company: o.company,
       order_type: 'Sales',
       transaction_date: today(),
+      set_warehouse: o.warehouse,
       delivery_date: o.delivery_date,
-      items: o.items.map((i) => ({ ...i, delivery_date: o.delivery_date })),
+      items: o.items.map((i) => ({ ...i, delivery_date: o.delivery_date, warehouse: o.warehouse })),
       docstatus: o.submit ? 1 : 0,
     };
     const res = await firstValueFrom(this.http.post<{ data: SalesOrderDoc }>(this.resourceUrl('Sales Order'), body));
