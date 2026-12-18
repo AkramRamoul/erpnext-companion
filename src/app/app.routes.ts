@@ -52,6 +52,10 @@ export const routes: Routes = [
         path: 'customers/:name',
         loadComponent: () => import('./pages/customer-detail/customer-detail.page').then((m) => m.CustomerDetailPage),
       },
+      {
+        path: 'appointments',
+        loadComponent: () => import('./pages/appointments/appointments.page').then((m) => m.AppointmentsPage),
+      },
       { path: '', redirectTo: 'items', pathMatch: 'full' },
     ],
   },

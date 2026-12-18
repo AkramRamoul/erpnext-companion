@@ -604,6 +604,9 @@ ion-tab-button {
   --color: var(--ink-3);
   --color-selected: var(--ink);
   --ripple-color: transparent;
+  /* Ionic's 12px sides push five tabs past the edges of a phone. */
+  --padding-start: 2px;
+  --padding-end: 2px;
   font-weight: 700;
 }
 ion-tab-button ion-label {

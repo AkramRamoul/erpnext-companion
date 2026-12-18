@@ -56,6 +56,15 @@ export interface WarehouseStock {
   reserved_qty: number;
   projected_qty: number;
 }
+export interface Appointment {
+  name: string;
+  patient: string;
+  patient_name: string;
+  practitioner_name: string;
+  department: string;
+  appointment_time: string;
+  status: string;
+}
 
 export type SalesOrderStatus =
   'Draft' | 'On Hold' | 'To Deliver and Bill' | 'To Bill' | 'To Deliver' | 'Completed' | 'Cancelled' | 'Closed';
@@ -131,6 +140,22 @@ export interface Customer {
   mobile_no: string | null;
   email_id: string | null;
   disabled: 0 | 1;
+}
+
+/** What ERPNext needs from a scanned ID card. */
+export interface ScannedCard {
+  first_name: string;
+  last_name: string;
+  dob: string | null;
+  sex: 'Male' | 'Female' | null;
+  id_number: string;
+  id_type: 'Permis de conduire' | 'Passeport' | 'Carte nationale';
+}
+
+export interface ScanResult {
+  id: string;
+  /** What opens on the PC: a new appointment, a new patient, or a choice between similar patients. */
+  action: 'appointment' | 'patient' | 'choose';
 }
 
 export interface CustomerStats {
@@ -286,7 +311,6 @@ export class ErpnextService {
   async getCompanies(): Promise<Company[]> {
     return this.list<Company>('Company', { fields: ['name', 'default_currency'], orderBy: 'name asc', limit: 0 });
   }
-
   async getWarehouses(company: string): Promise<Warehouse[]> {
     return this.list<Warehouse>('Warehouse', {
       fields: ['name', 'warehouse_name'],
@@ -296,6 +320,17 @@ export class ErpnextService {
         ['disabled', '=', 0],
       ],
       orderBy: 'name asc',
+      limit: 0,
+    });
+  }
+  async getAppointments(company: string, date: string): Promise<Appointment[]> {
+    return this.list<Appointment>('Patient Appointment', {
+      fields: ['name', 'patient', 'patient_name', 'practitioner_name', 'department', 'appointment_time', 'status'],
+      filters: [
+        ['company', '=', company],
+        ['appointment_date', '=', date],
+      ],
+      orderBy: 'appointment_time asc',
       limit: 0,
     });
   }
@@ -542,6 +577,21 @@ export class ErpnextService {
       start,
       limit: pageLength,
     });
+  }
+
+  // The next two need id_scan.py in the clinic's custom_app app.
+
+  /**
+   * Sends a scanned card to ERPNext, which looks for the patient and opens the
+   * right form on the PC where the same user has ERPNext open.
+   */
+  async sendScan(card: ScannedCard): Promise<ScanResult> {
+    return this.call<ScanResult>('custom_app.id_scan.scan', { card });
+  }
+
+  /** Whether a PC has picked up the scan. */
+  async isScanClaimed(id: string): Promise<boolean> {
+    return this.call<boolean>('custom_app.id_scan.is_claimed', { scan_id: id });
   }
 
   async getCustomer(name: string): Promise<Customer> {
