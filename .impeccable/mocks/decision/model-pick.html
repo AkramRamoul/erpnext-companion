@@ -1,42 +1,237 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Medicine Box</title>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;900&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{width:390px;height:844px;overflow:hidden}
-body{background:#FFFFFF;color:#15181C;font-family:'Hanken Grotesk',sans-serif}
-.top{padding:44px 16px 10px}
-.top h1{font-size:30px;font-weight:900;letter-spacing:-.02em}
-.top p{font-size:13px;color:#5E646B;margin-top:2px}
-.search{margin:12px 16px 4px;height:48px;border:2px solid #15181C;border-radius:4px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:16px;color:#5E646B}
-.search b{color:#15181C;font-size:13px;letter-spacing:.06em}
-.chips{display:flex;gap:8px;padding:12px 16px;overflow:hidden}
-.chips span{padding:8px 12px;border-radius:2px;font-size:13px;font-weight:700;white-space:nowrap;border:1.5px solid #15181C}
-.chips .on{background:#15181C;color:#fff}
-.box{margin:0 16px 10px;border:1.5px solid #D9DCE0;border-radius:3px;display:grid;grid-template-columns:1fr auto;overflow:hidden}
-.band{grid-column:1/3;height:8px}
-.box .l{padding:10px 12px}
-.box h2{font-size:15px;font-weight:700;line-height:1.25}
-.box p{font-size:12px;color:#5E646B;margin-top:3px}
-.box .r{padding:8px 14px;text-align:right;display:flex;flex-direction:column;justify-content:center}
-.box .r b{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
-.box .r small{font-size:11px;font-weight:700;letter-spacing:.06em;color:#5E646B}
-.box.out .r b{color:#C4321F}
-.dots{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
-.dots i{width:4px;height:4px;border-radius:50%;background:#B8BEC4}
-.nav{position:absolute;left:0;right:0;bottom:0;height:80px;border-top:1.5px solid #15181C;display:flex;justify-content:space-around;padding-top:14px;background:#fff}
-.nav div{font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:6px;color:#5E646B}
-.nav div i{width:24px;height:24px;border:2px solid currentColor;border-radius:3px}
-.nav .on{color:#15181C}.nav .on i{background:#0B8A57;border-color:#0B8A57}
-</style></head><body>
-<div class="top"><h1>Stock</h1><p>Demo Clinic · all warehouses</p></div>
-<div class="search"><span>Search items</span><b>SCAN</b></div>
-<div class="chips"><span class="on">All</span><span>Médicaments</span><span>Réactifs labo</span><span>PMA</span><span>Matériel</span></div>
-<div class="box"><div class="band" style="background:#1E5BD0"></div><div class="l"><h2>TUBE VACCU EDTA 1*100 U</h2><p>Réactifs · Pharmacie central</p></div><div class="r"><b>5,010</b><small>U</small></div></div>
-<div class="box"><div class="band" style="background:#0B8A57"></div><div class="l"><h2>SERUM CHLORURE DE SODIUM INJ 0.9% 500ML</h2><p>Médicaments · 3 warehouses</p></div><div class="r"><b>2,725</b><small>FLACON</small></div></div>
-<div class="box"><div class="band" style="background:#EE7514"></div><div class="l"><h2>GANT CHIRURGICAL STERILE LATEX 6.5</h2><p>Matériel · Pharmacie central</p></div><div class="r"><b>2,264</b><small>BTE</small></div></div>
-<div class="box"><div class="band" style="background:#C01E73"></div><div class="l"><h2>AIGUILLE DE PONCTION D'OVOCYTES 30CM</h2><p>PMA · Labo PMA</p></div><div class="r"><b>90</b><small>PIÈCE</small></div></div>
-<div class="box"><div class="band" style="background:#0B8A57"></div><div class="l"><h2>DEPO-MEDROL INJ 80MG/2ML <span class="dots"><i></i><i></i><i></i></span></h2><p>Médicaments · low stock</p></div><div class="r"><b>2</b><small>PIÈCE</small></div></div>
-<div class="box out"><div class="band" style="background:#0B8A57"></div><div class="l"><h2>PERFALGAN (PERF) AD 1G</h2><p>Médicaments · out of stock</p></div><div class="r"><b>0</b><small>UNIT</small></div></div>
-<div class="nav"><div class="on"><i></i>Stock</div><div><i></i>Orders</div><div><i></i>Patients</div><div><i></i>Today</div></div>
-</body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Medicine Box</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 390px;
+        height: 844px;
+        overflow: hidden;
+      }
+      body {
+        background: #ffffff;
+        color: #15181c;
+        font-family: 'Hanken Grotesk', sans-serif;
+      }
+      .top {
+        padding: 44px 16px 10px;
+      }
+      .top h1 {
+        font-size: 30px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+      }
+      .top p {
+        font-size: 13px;
+        color: #5e646b;
+        margin-top: 2px;
+      }
+      .search {
+        margin: 12px 16px 4px;
+        height: 48px;
+        border: 2px solid #15181c;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 14px;
+        font-size: 16px;
+        color: #5e646b;
+      }
+      .search b {
+        color: #15181c;
+        font-size: 13px;
+        letter-spacing: 0.06em;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        padding: 12px 16px;
+        overflow: hidden;
+      }
+      .chips span {
+        padding: 8px 12px;
+        border-radius: 2px;
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+        border: 1.5px solid #15181c;
+      }
+      .chips .on {
+        background: #15181c;
+        color: #fff;
+      }
+      .box {
+        margin: 0 16px 10px;
+        border: 1.5px solid #d9dce0;
+        border-radius: 3px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        overflow: hidden;
+      }
+      .band {
+        grid-column: 1/3;
+        height: 8px;
+      }
+      .box .l {
+        padding: 10px 12px;
+      }
+      .box h2 {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .box p {
+        font-size: 12px;
+        color: #5e646b;
+        margin-top: 3px;
+      }
+      .box .r {
+        padding: 8px 14px;
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .box .r b {
+        font-size: 30px;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+      .box .r small {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: #5e646b;
+      }
+      .box.out .r b {
+        color: #c4321f;
+      }
+      .dots {
+        display: inline-flex;
+        gap: 3px;
+        margin-left: 6px;
+        vertical-align: middle;
+      }
+      .dots i {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #b8bec4;
+      }
+      .nav {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 80px;
+        border-top: 1.5px solid #15181c;
+        display: flex;
+        justify-content: space-around;
+        padding-top: 14px;
+        background: #fff;
+      }
+      .nav div {
+        font-size: 12px;
+        font-weight: 700;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        color: #5e646b;
+      }
+      .nav div i {
+        width: 24px;
+        height: 24px;
+        border: 2px solid currentColor;
+        border-radius: 3px;
+      }
+      .nav .on {
+        color: #15181c;
+      }
+      .nav .on i {
+        background: #0b8a57;
+        border-color: #0b8a57;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <h1>Stock</h1>
+      <p>Demo Clinic · all warehouses</p>
+    </div>
+    <div class="search"><span>Search items</span><b>SCAN</b></div>
+    <div class="chips">
+      <span class="on">All</span><span>Médicaments</span><span>Réactifs labo</span><span>PMA</span><span>Matériel</span>
+    </div>
+    <div class="box">
+      <div class="band" style="background: #1e5bd0"></div>
+      <div class="l">
+        <h2>TUBE VACCU EDTA 1*100 U</h2>
+        <p>Réactifs · Pharmacie central</p>
+      </div>
+      <div class="r"><b>5,010</b><small>U</small></div>
+    </div>
+    <div class="box">
+      <div class="band" style="background: #0b8a57"></div>
+      <div class="l">
+        <h2>SERUM CHLORURE DE SODIUM INJ 0.9% 500ML</h2>
+        <p>Médicaments · 3 warehouses</p>
+      </div>
+      <div class="r"><b>2,725</b><small>FLACON</small></div>
+    </div>
+    <div class="box">
+      <div class="band" style="background: #ee7514"></div>
+      <div class="l">
+        <h2>GANT CHIRURGICAL STERILE LATEX 6.5</h2>
+        <p>Matériel · Pharmacie central</p>
+      </div>
+      <div class="r"><b>2,264</b><small>BTE</small></div>
+    </div>
+    <div class="box">
+      <div class="band" style="background: #c01e73"></div>
+      <div class="l">
+        <h2>AIGUILLE DE PONCTION D'OVOCYTES 30CM</h2>
+        <p>PMA · Labo PMA</p>
+      </div>
+      <div class="r"><b>90</b><small>PIÈCE</small></div>
+    </div>
+    <div class="box">
+      <div class="band" style="background: #0b8a57"></div>
+      <div class="l">
+        <h2>
+          DEPO-MEDROL INJ 80MG/2ML <span class="dots"><i></i><i></i><i></i></span>
+        </h2>
+        <p>Médicaments · low stock</p>
+      </div>
+      <div class="r"><b>2</b><small>PIÈCE</small></div>
+    </div>
+    <div class="box out">
+      <div class="band" style="background: #0b8a57"></div>
+      <div class="l">
+        <h2>PERFALGAN (PERF) AD 1G</h2>
+        <p>Médicaments · out of stock</p>
+      </div>
+      <div class="r"><b>0</b><small>UNIT</small></div>
+    </div>
+    <div class="nav">
+      <div class="on"><i></i>Stock</div>
+      <div><i></i>Orders</div>
+      <div><i></i>Patients</div>
+      <div><i></i>Today</div>
+    </div>
+  </body>
+</html>

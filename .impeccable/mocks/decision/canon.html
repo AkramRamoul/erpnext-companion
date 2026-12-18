@@ -1,38 +1,206 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Material standard</title>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{width:390px;height:844px;overflow:hidden}
-body{background:#FFFBFE;color:#1C1B1F;font-family:Roboto,sans-serif}
-.top{padding:44px 16px 8px}
-.top h1{font-size:22px;font-weight:400}
-.search{margin:8px 16px;height:56px;border-radius:28px;background:#ECE6F0;display:flex;align-items:center;padding:0 20px;color:#49454F;font-size:16px}
-.chips{display:flex;gap:8px;padding:8px 16px 12px}
-.chips span{height:32px;padding:0 14px;border-radius:8px;border:1px solid #79747E;display:flex;align-items:center;font-size:14px;font-weight:500}
-.chips .on{background:#CCE8E3;border-color:#CCE8E3}
-.li{display:flex;align-items:center;gap:16px;padding:12px 16px;min-height:72px}
-.av{width:40px;height:40px;border-radius:50%;background:#CCE8E3;flex:none}
-.li .b{flex:1;min-width:0}
-.li h2{font-size:16px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.li p{font-size:14px;color:#49454F}
-.chip{height:28px;padding:0 10px;border-radius:8px;background:#CCE8E3;font-size:13px;font-weight:500;display:flex;align-items:center}
-.chip.w{background:#FFDDB3}.chip.e{background:#F9DEDC}
-.fab{position:absolute;right:16px;bottom:96px;width:56px;height:56px;border-radius:16px;background:#CCE8E3}
-.nav{position:absolute;left:0;right:0;bottom:0;height:80px;background:#F3EDF7;display:flex;justify-content:space-around;padding-top:12px}
-.nav div{font-size:12px;font-weight:500;color:#49454F;display:flex;flex-direction:column;align-items:center;gap:4px}
-.nav i{width:64px;height:32px;border-radius:16px;display:block}
-.nav .on i{background:#CCE8E3}
-</style></head><body>
-<div class="top"><h1>Stock</h1></div>
-<div class="search">Search items</div>
-<div class="chips"><span class="on">All</span><span>Médicaments</span><span>Réactifs</span><span>PMA</span></div>
-<div class="li"><div class="av"></div><div class="b"><h2>TUBE VACCU EDTA 1*100 U</h2><p>Pharmacie central</p></div><span class="chip">5,010</span></div>
-<div class="li"><div class="av"></div><div class="b"><h2>SERUM CHLORURE DE SODIUM INJ 0.9%</h2><p>3 warehouses</p></div><span class="chip">2,725</span></div>
-<div class="li"><div class="av"></div><div class="b"><h2>GANT CHIRURGICAL STERILE LATEX 6.5</h2><p>Pharmacie central</p></div><span class="chip">2,264</span></div>
-<div class="li"><div class="av"></div><div class="b"><h2>AIGUILLE DE PONCTION D'OVOCYTES</h2><p>Labo PMA</p></div><span class="chip">90</span></div>
-<div class="li"><div class="av"></div><div class="b"><h2>DEPO-MEDROL INJ 80MG/2ML</h2><p>Pharmacie central</p></div><span class="chip w">2</span></div>
-<div class="li"><div class="av"></div><div class="b"><h2>PERFALGAN (PERF) AD 1G</h2><p>No stock</p></div><span class="chip e">0</span></div>
-<div class="fab"></div>
-<div class="nav"><div class="on"><i></i>Stock</div><div><i></i>Orders</div><div><i></i>Customers</div><div><i></i>Home</div></div>
-</body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Material standard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 390px;
+        height: 844px;
+        overflow: hidden;
+      }
+      body {
+        background: #fffbfe;
+        color: #1c1b1f;
+        font-family: Roboto, sans-serif;
+      }
+      .top {
+        padding: 44px 16px 8px;
+      }
+      .top h1 {
+        font-size: 22px;
+        font-weight: 400;
+      }
+      .search {
+        margin: 8px 16px;
+        height: 56px;
+        border-radius: 28px;
+        background: #ece6f0;
+        display: flex;
+        align-items: center;
+        padding: 0 20px;
+        color: #49454f;
+        font-size: 16px;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        padding: 8px 16px 12px;
+      }
+      .chips span {
+        height: 32px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 1px solid #79747e;
+        display: flex;
+        align-items: center;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .chips .on {
+        background: #cce8e3;
+        border-color: #cce8e3;
+      }
+      .li {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 16px;
+        min-height: 72px;
+      }
+      .av {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #cce8e3;
+        flex: none;
+      }
+      .li .b {
+        flex: 1;
+        min-width: 0;
+      }
+      .li h2 {
+        font-size: 16px;
+        font-weight: 400;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .li p {
+        font-size: 14px;
+        color: #49454f;
+      }
+      .chip {
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 8px;
+        background: #cce8e3;
+        font-size: 13px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+      }
+      .chip.w {
+        background: #ffddb3;
+      }
+      .chip.e {
+        background: #f9dedc;
+      }
+      .fab {
+        position: absolute;
+        right: 16px;
+        bottom: 96px;
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: #cce8e3;
+      }
+      .nav {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 80px;
+        background: #f3edf7;
+        display: flex;
+        justify-content: space-around;
+        padding-top: 12px;
+      }
+      .nav div {
+        font-size: 12px;
+        font-weight: 500;
+        color: #49454f;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .nav i {
+        width: 64px;
+        height: 32px;
+        border-radius: 16px;
+        display: block;
+      }
+      .nav .on i {
+        background: #cce8e3;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top"><h1>Stock</h1></div>
+    <div class="search">Search items</div>
+    <div class="chips"><span class="on">All</span><span>Médicaments</span><span>Réactifs</span><span>PMA</span></div>
+    <div class="li">
+      <div class="av"></div>
+      <div class="b">
+        <h2>TUBE VACCU EDTA 1*100 U</h2>
+        <p>Pharmacie central</p>
+      </div>
+      <span class="chip">5,010</span>
+    </div>
+    <div class="li">
+      <div class="av"></div>
+      <div class="b">
+        <h2>SERUM CHLORURE DE SODIUM INJ 0.9%</h2>
+        <p>3 warehouses</p>
+      </div>
+      <span class="chip">2,725</span>
+    </div>
+    <div class="li">
+      <div class="av"></div>
+      <div class="b">
+        <h2>GANT CHIRURGICAL STERILE LATEX 6.5</h2>
+        <p>Pharmacie central</p>
+      </div>
+      <span class="chip">2,264</span>
+    </div>
+    <div class="li">
+      <div class="av"></div>
+      <div class="b">
+        <h2>AIGUILLE DE PONCTION D'OVOCYTES</h2>
+        <p>Labo PMA</p>
+      </div>
+      <span class="chip">90</span>
+    </div>
+    <div class="li">
+      <div class="av"></div>
+      <div class="b">
+        <h2>DEPO-MEDROL INJ 80MG/2ML</h2>
+        <p>Pharmacie central</p>
+      </div>
+      <span class="chip w">2</span>
+    </div>
+    <div class="li">
+      <div class="av"></div>
+      <div class="b">
+        <h2>PERFALGAN (PERF) AD 1G</h2>
+        <p>No stock</p>
+      </div>
+      <span class="chip e">0</span>
+    </div>
+    <div class="fab"></div>
+    <div class="nav">
+      <div class="on"><i></i>Stock</div>
+      <div><i></i>Orders</div>
+      <div><i></i>Customers</div>
+      <div><i></i>Home</div>
+    </div>
+  </body>
+</html>
