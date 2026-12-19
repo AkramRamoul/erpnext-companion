@@ -2,6 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { site } from '../../environments/site';
+
 import { AuthService } from './auth.service';
 
 export interface Item {
@@ -579,19 +581,19 @@ export class ErpnextService {
     });
   }
 
-  // The next two need id_scan.py in the clinic's custom_app app.
+  // The next two need id_scan.py in your custom ERPNext app; site.ts says where.
 
   /**
    * Sends a scanned card to ERPNext, which looks for the patient and opens the
    * right form on the PC where the same user has ERPNext open.
    */
   async sendScan(card: ScannedCard): Promise<ScanResult> {
-    return this.call<ScanResult>('custom_app.id_scan.scan', { card });
+    return this.call<ScanResult>(`${site.idScanModule}.scan`, { card });
   }
 
   /** Whether a PC has picked up the scan. */
   async isScanClaimed(id: string): Promise<boolean> {
-    return this.call<boolean>('custom_app.id_scan.is_claimed', { scan_id: id });
+    return this.call<boolean>(`${site.idScanModule}.is_claimed`, { scan_id: id });
   }
 
   async getCustomer(name: string): Promise<Customer> {

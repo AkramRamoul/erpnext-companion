@@ -79,6 +79,9 @@ Thumbs.db
 .env
 .env.*
 
+# Values specific to one ERPNext site (copied from site.example.ts)
+/src/environments/site.ts
+
 # Local tool caches
 /.impeccable/hook.cache.json
 

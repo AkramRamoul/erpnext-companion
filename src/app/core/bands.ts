@@ -1,3 +1,5 @@
+import { site } from '../../environments/site';
+
 import type { SalesOrderStatus } from './erpnext.service';
 
 /**
@@ -40,9 +42,13 @@ export function categoryBand(group: string | null | undefined): Band {
   return FALLBACK[h % FALLBACK.length];
 }
 
+const COMPANY_SUFFIX = site.companySuffixes.length
+  ? new RegExp(`\\s*-\\s*(${site.companySuffixes.join('|')})$`, 'i')
+  : /$^/;
+
 /** Short, title-cased label for a group, for chips and band text. */
 export function categoryLabel(group: string | null | undefined): string {
-  const g = (group ?? '').replace(/\s*-\s*(DC|DCA)$/i, '').trim();
+  const g = (group ?? '').replace(COMPANY_SUFFIX, '').trim();
   return g ? g.charAt(0).toUpperCase() + g.slice(1).toLowerCase() : 'Uncategorised';
 }
 
