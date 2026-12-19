@@ -81,3 +81,6 @@ Thumbs.db
 
 # Local tool caches
 /.impeccable/hook.cache.json
+
+# Review screenshots can show real patient data: never commit
+/.impeccable/review/**/*.png
